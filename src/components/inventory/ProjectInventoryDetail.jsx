@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Boxes, MapPin, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Boxes, Lock, MapPin, Search, X } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import { getInventoryProject } from "@/lib/inventoryProjects";
 import inventoryService from "@/lib/inventory";
+import { classifyProjectInventoryError, getProjectInventoryAccessState } from "@/lib/projectInventoryAccess.mjs";
 import { DetailPageSkeleton } from "@/components/PageSkeletons";
 import { DemoBanner, EmptyState, categoryCode, stockChip } from "./InventoryUi";
 import styles from "./inventory.module.css";
@@ -18,9 +20,11 @@ function stockTone(item) {
 
 export default function ProjectInventoryDetail() {
   const { projectId } = useParams();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [project, setProject] = useState(null);
   const [items, setItems] = useState([]);
   const [error, setError] = useState("");
+  const [accessDeniedReason, setAccessDeniedReason] = useState("");
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [search, setSearch] = useState("");
@@ -28,37 +32,58 @@ export default function ProjectInventoryDetail() {
   const [availability, setAvailability] = useState("");
 
   useEffect(() => {
-    if (!projectId) return;
+    if (!projectId || authLoading) return;
     let active = true;
     const controller = new AbortController();
     setLoading(true);
     setError("");
+    setAccessDeniedReason("");
     setProject(null);
     setItems([]);
 
-    Promise.all([
-      getInventoryProject(projectId, { signal: controller.signal }),
-      inventoryService.listProjectComponents(projectId, { limit: 100, skip: 0 }),
-    ])
-      .then(([projectData, inventoryData]) => {
+    const preCheck = getProjectInventoryAccessState({ isAuthenticated, user, project: null });
+    if (!preCheck.allowed) {
+      setAccessDeniedReason(preCheck.reason);
+      setLoading(false);
+      return () => {
+        active = false;
+        controller.abort();
+      };
+    }
+
+    (async () => {
+      try {
+        const projectData = await getInventoryProject(projectId, { signal: controller.signal });
+        if (!active) return;
+
+        const projectCheck = getProjectInventoryAccessState({ isAuthenticated, user, project: projectData });
+        if (!projectCheck.allowed) {
+          setAccessDeniedReason(projectCheck.reason);
+          return;
+        }
+
+        const inventoryData = await inventoryService.listProjectComponents(projectId, { limit: 100, skip: 0 });
         if (!active) return;
         setProject(projectData);
         setItems(inventoryData.items || []);
-      })
-      .catch((loadError) => {
-        if (active && loadError.name !== "AbortError") {
+      } catch (loadError) {
+        if (!active || loadError.name === "AbortError") return;
+        const kind = classifyProjectInventoryError(loadError);
+        if (kind === "unauthenticated" || kind === "forbidden") {
+          setAccessDeniedReason(kind);
+        } else {
           setError(loadError.message || "Project inventory could not be loaded.");
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    })();
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [projectId, retry]);
+  }, [projectId, retry, authLoading, isAuthenticated, user]);
 
   const categories = useMemo(
     () => [...new Set(items.map((item) => item.category).filter(Boolean))].sort(),
@@ -108,6 +133,37 @@ export default function ProjectInventoryDetail() {
       <div className="nb-container flex flex-col gap-6 pb-28 pt-8">
         {loading ? (
           <DetailPageSkeleton />
+        ) : accessDeniedReason === "unauthenticated" ? (
+          <EmptyState
+            icon={Lock}
+            headingLevel={1}
+            title="Sign in required"
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link href="/auth/signin" className="nb-btn nb-btn-primary">Sign in</Link>
+                <Link href="/Inventory?section=projects" className="nb-btn nb-btn-secondary">Back to project inventories</Link>
+              </div>
+            }
+          >
+            Project component inventories are private to authorized project members, mentors, and administrators. Sign in to verify your access.
+          </EmptyState>
+        ) : accessDeniedReason === "forbidden" ? (
+          <EmptyState
+            icon={Lock}
+            role="alert"
+            headingLevel={1}
+            title="Access denied"
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link href="/Inventory?section=projects" className="nb-btn nb-btn-primary">Back to project inventories</Link>
+                {projectId && (
+                  <Link href={`/Projects/${encodeURIComponent(projectId)}`} className="nb-btn nb-btn-secondary">View project details</Link>
+                )}
+              </div>
+            }
+          >
+            You do not have permission to view this project&apos;s component inventory. Access is limited to members of this project, its assigned mentor or leader, and administrators.
+          </EmptyState>
         ) : error ? (
           <EmptyState
             role="alert"

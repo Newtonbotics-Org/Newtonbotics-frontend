@@ -33,7 +33,9 @@ async function authenticatedInventoryRequest(url, options, fallbackMessage) {
   const response = await authService.makeAuthenticatedRequest(url, options);
   const data = await safeParseJson(response);
   if (!response.ok || data?.success === false) {
-    throw new Error(data?.error?.message || data?.message || fallbackMessage);
+    const err = new Error(data?.error?.message || data?.message || fallbackMessage);
+    err.status = response.status;
+    throw err;
   }
   return data?.data;
 }
@@ -144,7 +146,8 @@ export const inventoryService = {
     userId, 
     expectedReturnDate, 
     projectId, 
-    checkoutNotes 
+    checkoutNotes,
+    idempotencyKey,
   } = {}) {
     try {
       await authService.ensureValidToken();
@@ -153,9 +156,12 @@ export const inventoryService = {
       if (expectedReturnDate) payload.expectedReturnDate = expectedReturnDate;
       if (projectId) payload.projectId = projectId;
       if (checkoutNotes) payload.checkoutNotes = checkoutNotes;
+      if (idempotencyKey) payload.idempotencyKey = idempotencyKey;
       
+      const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined;
       const res = await authService.makeAuthenticatedRequest(`${API_BASE_URL}/inventory/equipment/${id}/checkout`, {
         method: 'POST',
+        ...(headers ? { headers } : {}),
         body: JSON.stringify(payload),
       });
       const data = await safeParseJson(res);
