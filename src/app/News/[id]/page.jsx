@@ -10,6 +10,7 @@ import CropFrame from "@/components/lab/CropFrame";
 import { ArticleDetailSkeleton } from "@/components/PageSkeletons";
 import { formatDate } from "@/lib/labUi";
 import NotFoundState from "@/components/lab/NotFoundState";
+import { sanitizeNewsHtml } from "@/lib/sanitizeHtml.mjs";
 
 const getAuthor = (item) => {
   const a = item.author;
@@ -144,10 +145,10 @@ export default function NewsDetailPage() {
         )}
 
         <article className="mx-auto flex w-full max-w-[680px] flex-col gap-10">
-          {/* Content (may contain HTML) */}
+          {/* Content (sanitized HTML) */}
           <div
             className={`${ARTICLE_BODY} ${isPlainText ? "whitespace-pre-line" : ""}`}
-            dangerouslySetInnerHTML={{ __html: item.content || "" }}
+            dangerouslySetInnerHTML={{ __html: sanitizeNewsHtml(item.content || "") }}
           />
 
           {tags.length > 0 && (

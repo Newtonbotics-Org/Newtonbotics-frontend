@@ -42,8 +42,10 @@ export default function EquipmentDetailPage(){
   const [activeCheckouts, setActiveCheckouts] = useState([]);
   const [loadingCheckouts, setLoadingCheckouts] = useState(false);
   const [selectedCheckoutId, setSelectedCheckoutId] = useState("");
-  const [returnQty, setReturnQty] = useState(1);
+  const [returnQty, setReturnQty] = useState("");
   const [returnNotes, setReturnNotes] = useState("");
+  const [submittingAction, setSubmittingAction] = useState("");
+  const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState("");
 
   const role = user?.role || null;
   const hasInventoryManagementSubrole = hasSubrole('inventory_manager') || hasSubrole('inventory_management');
@@ -188,16 +190,24 @@ export default function EquipmentDetailPage(){
   const categoryName = typeof item.categoryId === "object" ? item.categoryId?.name : "";
 
   const handleCheckout = async () => {
+    if (submittingAction) return;
     try {
       setActionError("");
-      if(!checkoutQty || checkoutQty < 1){ 
-        setActionError('Quantity must be at least 1'); 
-        return; 
+      const qty = Number(checkoutQty);
+      if (!Number.isInteger(qty) || qty < 1) {
+        setActionError('Quantity must be a positive whole number');
+        return;
       }
-      
+      if (qty > Number(item.currentQuantity || 0)) {
+        setActionError(`Only ${item.currentQuantity} available in stock`);
+        return;
+      }
+
+      setSubmittingAction("checkout");
       const payload = {
-        quantity: checkoutQty,
-        checkoutNotes: checkoutNotes.trim() || undefined
+        quantity: qty,
+        checkoutNotes: checkoutNotes.trim() || undefined,
+        ...(checkoutIdempotencyKey ? { idempotencyKey: checkoutIdempotencyKey } : {}),
       };
 
       // Admin can checkout for other users
@@ -219,15 +229,19 @@ export default function EquipmentDetailPage(){
       setCheckoutNotes("");
       setProjectId("");
       setIsProjectUse(false);
+      setCheckoutIdempotencyKey("");
       setToast({ visible:true, message:'Checked out successfully', kind:'success' });
       setTimeout(()=>setToast({ visible:false, message:'', kind:'success' }), 2000);
       await refresh();
     } catch(err) { 
       setActionError(err.message||'Checkout failed'); 
+    } finally {
+      setSubmittingAction("");
     }
   };
 
   const handleReturn = async () => {
+    if (submittingAction) return;
     try {
       setActionError("");
       
@@ -238,11 +252,12 @@ export default function EquipmentDetailPage(){
       }
       
       const payload = {};
+      let selectedCheckout = null;
       
       // Always include checkoutId if selected - this is REQUIRED when there are active checkouts
       if (selectedCheckoutId && selectedCheckoutId.trim()) {
         // Find the selected checkout to get the correct ID format
-        const selectedCheckout = activeCheckouts.find(c => {
+        selectedCheckout = activeCheckouts.find(c => {
           const cId = String(c.id || c._id || c.checkoutId || '').trim();
           const selectedId = String(selectedCheckoutId).trim();
           return cId === selectedId;
@@ -264,20 +279,30 @@ export default function EquipmentDetailPage(){
       }
       
       // Only include quantity if specified (for partial returns)
-      if (returnQty && returnQty > 0 && returnQty !== '' && !isNaN(returnQty)) {
-        payload.quantity = parseInt(returnQty, 10);
+      const trimmedReturnQty = String(returnQty ?? '').trim();
+      if (trimmedReturnQty !== '') {
+        const parsedReturnQty = Number(trimmedReturnQty);
+        if (!Number.isInteger(parsedReturnQty) || parsedReturnQty < 1) {
+          setActionError('Return quantity must be a positive whole number');
+          return;
+        }
+        if (selectedCheckout && parsedReturnQty > Number(selectedCheckout.quantity || 0)) {
+          setActionError(`Cannot return more than checked out (${selectedCheckout.quantity})`);
+          return;
+        }
+        payload.quantity = parsedReturnQty;
       }
       
       if (returnNotes.trim()) {
         payload.returnNotes = returnNotes.trim();
       }
 
-      
+      setSubmittingAction("return");
       await inventoryService.returnEquipment(item._id, payload);
       
       setIsReturnOpen(false);
       setSelectedCheckoutId("");
-      setReturnQty(1);
+      setReturnQty("");
       setReturnNotes("");
       setToast({ visible:true, message:'Returned successfully', kind:'success' });
       setTimeout(()=>setToast({ visible:false, message:'', kind:'success' }), 2000);
@@ -285,6 +310,8 @@ export default function EquipmentDetailPage(){
     } catch(err) { 
       console.error('Return error:', err);
       setActionError(err.message||'Return failed'); 
+    } finally {
+      setSubmittingAction("");
     }
   };
 
@@ -364,6 +391,11 @@ export default function EquipmentDetailPage(){
                       setProjectId("");
                       setIsProjectUse(false);
                       setCheckoutUserId("");
+                      setCheckoutIdempotencyKey(
+                        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                          ? crypto.randomUUID()
+                          : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+                      );
                       if (isAdmin) {
                         await loadUsers();
                       }
@@ -378,7 +410,7 @@ export default function EquipmentDetailPage(){
                     onClick={async ()=>{
                       setActionError("");
                       setSelectedCheckoutId("");
-                      setReturnQty(1);
+                      setReturnQty("");
                       setReturnNotes("");
                       // Load active checkouts before opening modal
                       const activeData = await inventoryService.getActiveCheckouts(params.id);
@@ -582,8 +614,10 @@ export default function EquipmentDetailPage(){
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-              <button type="button" className="nb-btn nb-btn-secondary nb-btn-sm" onClick={()=>setIsCheckoutOpen(false)}>Cancel</button>
-              <button type="button" className="nb-btn nb-btn-primary nb-btn-sm" onClick={handleCheckout}>Checkout</button>
+              <button type="button" className="nb-btn nb-btn-secondary nb-btn-sm" onClick={()=>setIsCheckoutOpen(false)} disabled={submittingAction === "checkout"}>Cancel</button>
+              <button type="button" className="nb-btn nb-btn-primary nb-btn-sm" onClick={handleCheckout} disabled={submittingAction === "checkout"}>
+                {submittingAction === "checkout" ? "Checking out…" : "Checkout"}
+              </button>
             </div>
           </div>
         </InventoryDialog>
@@ -634,8 +668,9 @@ export default function EquipmentDetailPage(){
                   id="return-qty"
                   type="number"
                   min={1}
+                  step={1}
                   value={returnQty}
-                  onChange={(e)=>setReturnQty(Number(e.target.value) || 1)}
+                  onChange={(e)=>setReturnQty(e.target.value)}
                   className="nb-input max-w-[200px]"
                   placeholder="Leave empty for full return"
                 />
@@ -655,8 +690,10 @@ export default function EquipmentDetailPage(){
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-              <button type="button" className="nb-btn nb-btn-secondary nb-btn-sm" onClick={()=>setIsReturnOpen(false)}>Cancel</button>
-              <button type="button" className="nb-btn nb-btn-primary nb-btn-sm" onClick={handleReturn}>Return</button>
+              <button type="button" className="nb-btn nb-btn-secondary nb-btn-sm" onClick={()=>setIsReturnOpen(false)} disabled={submittingAction === "return"}>Cancel</button>
+              <button type="button" className="nb-btn nb-btn-primary nb-btn-sm" onClick={handleReturn} disabled={submittingAction === "return"}>
+                {submittingAction === "return" ? "Returning…" : "Return"}
+              </button>
             </div>
           </div>
         </InventoryDialog>
