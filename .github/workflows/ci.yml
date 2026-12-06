@@ -36,7 +36,7 @@ jobs:
         run: npx --no-install eslint .
 
       - name: Run TypeScript typecheck
-        run: npx --no-install tsc --noEmit
+        run: npx --no-install next typegen && npx --no-install tsc --noEmit
 
       - name: Build Next.js application
         env:
