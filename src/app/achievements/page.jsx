@@ -227,9 +227,9 @@ export default function AchievementsPage() {
                     </div>
 
                     <h2 className="font-space-grotesk text-2xl font-semibold text-white">
-                      {item.award || "Achievement"}
+                      {item.award || item.competitionName || "Club Milestone"}
                     </h2>
-                    {item.competitionName ? (
+                    {item.award && item.competitionName ? (
                       <p className="mt-1 text-sm font-medium text-[#ff8076]">{item.competitionName}</p>
                     ) : null}
 

@@ -2,18 +2,39 @@ import { getSafeExternalUrl } from "./sanitizeHtml.mjs";
 
 export { getSafeExternalUrl };
 
+function validDateTimestamp(value) {
+  if (!value) return null;
+  const ms = new Date(value).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
 export function sortAchievementsNewestFirst(items) {
-  return [...items].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  return [...items].sort((a, b) => {
+    const aMs = validDateTimestamp(a?.date) ?? validDateTimestamp(a?.createdAt) ?? 0;
+    const bMs = validDateTimestamp(b?.date) ?? validDateTimestamp(b?.createdAt) ?? 0;
+    return bMs - aMs;
+  });
 }
 
 export function filterAchievementsByYear(items, year) {
   if (year === "all") return items;
-  return items.filter((item) => new Date(item.date).getFullYear() === Number(year));
+  return items.filter((item) => {
+    const ms = validDateTimestamp(item?.date);
+    return ms !== null && new Date(ms).getFullYear() === Number(year);
+  });
 }
 
 export function achievementYears(items) {
-  return [...new Set(items.map((item) => new Date(item.date).getFullYear()))]
-    .filter(Number.isFinite).sort((a, b) => b - a);
+  return [
+    ...new Set(
+      items
+        .map((item) => {
+          const ms = validDateTimestamp(item?.date);
+          return ms !== null ? new Date(ms).getFullYear() : NaN;
+        })
+        .filter(Number.isFinite)
+    ),
+  ].sort((a, b) => b - a);
 }
 
 export function filterAchievements(items, year, query) {

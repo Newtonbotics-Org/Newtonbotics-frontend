@@ -45,11 +45,17 @@ const items = [
   },
 ];
 
-test("achievement year filter, search filter, and year list use real record dates", () => {
-  assert.deepEqual(achievementYears(items), [2025, 2024, 2023]);
-  assert.deepEqual(filterAchievementsByYear(items, 2025), [items[1], items[3]]);
-  assert.deepEqual(filterAchievements(items, "all", "mars rover"), [items[2]]);
-  assert.deepEqual(filterAchievements(items, 2025, "drone"), [items[1]]);
+test("achievement year filter, search filter, and year list use real record dates and handle missing dates", () => {
+  const withUndated = [
+    ...items,
+    { date: null, createdAt: "2026-01-01", description: "Undated showcase milestone" },
+  ];
+  assert.deepEqual(achievementYears(withUndated), [2025, 2024, 2023]);
+  assert.deepEqual(filterAchievementsByYear(withUndated, 2025), [items[1], items[3]]);
+  assert.deepEqual(filterAchievements(withUndated, "all", "mars rover"), [items[2]]);
+  assert.deepEqual(filterAchievements(withUndated, 2025, "drone"), [items[1]]);
+  assert.deepEqual(filterAchievements(withUndated, "all", "undated").length, 1);
+  assert.equal(sortAchievementsNewestFirst(withUndated)[0].description, "Undated showcase milestone");
 });
 
 test("achievement sorting returns newest first without mutating its input", () => {
