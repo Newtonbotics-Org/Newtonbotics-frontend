@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Award, Calendar, ExternalLink, FolderKanban, MapPin, Search, Users } from "lucide-react";
 import RemoteImage from "@/components/RemoteImage";
-import { API_BASE_URL, apiRequest } from "@/lib/api";
 import {
   achievementYears,
+  fetchPublicAchievements,
   filterAchievements,
   formatTeamMembers,
   getAchievementImages,
@@ -80,18 +80,11 @@ export default function AchievementsPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await apiRequest(`${API_BASE_URL}/achievements`, {
-        signal,
-        cache: "no-store",
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Could not load achievements.");
-      }
-      setItems(Array.isArray(data.data?.items) ? data.data.items : []);
+      const loadedItems = await fetchPublicAchievements({ signal });
+      setItems(loadedItems);
     } catch (cause) {
-      if (cause.name !== "AbortError") {
-        setError(cause.message || "Could not load achievements.");
+      if (cause?.name !== "AbortError") {
+        setError(cause?.message || "Could not load achievements right now. Please try again.");
       }
     } finally {
       if (!signal?.aborted) {

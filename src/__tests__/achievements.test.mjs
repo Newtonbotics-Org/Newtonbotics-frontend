@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   achievementYears,
+  fetchPublicAchievements,
   filterAchievements,
   filterAchievementsByYear,
   formatTeamMembers,
@@ -11,6 +12,7 @@ import {
   getSafeExternalUrl,
   sortAchievementsNewestFirst,
 } from "../lib/achievementUtils.mjs";
+import { fetchPublicAchievementsFromBackend } from "../lib/achievementsProxy.mjs";
 import { sanitizeNewsHtml } from "../lib/sanitizeHtml.mjs";
 
 const items = [
@@ -100,4 +102,78 @@ test("INC-04: sitemap includes /achievements and achievements layout exports met
   assert.ok(sitemapSource.includes('"/achievements"'));
   assert.ok(layoutSource.includes("export const metadata"));
   assert.ok(layoutSource.includes('canonical: "/achievements"'));
+});
+
+test("same-origin proxy loads achievements and handles empty lists, 502/503, non-JSON, and network failures", async () => {
+  const okResult = await fetchPublicAchievementsFromBackend({
+    backendBaseUrl: "https://api.example.com/api",
+    fetcher: async (url) => {
+      assert.equal(url, "https://api.example.com/api/achievements");
+      return new Response(JSON.stringify({ success: true, data: { items: [items[0]] } }), { status: 200 });
+    },
+  });
+  assert.equal(okResult.status, 200);
+  assert.equal(okResult.body.data.items.length, 1);
+
+  const emptyResult = await fetchPublicAchievementsFromBackend({
+    backendBaseUrl: "https://api.example.com/api",
+    fetcher: async () => new Response(JSON.stringify({ success: true, data: { items: [] } }), { status: 200 }),
+  });
+  assert.equal(emptyResult.status, 200);
+  assert.deepEqual(emptyResult.body.data.items, []);
+
+  const unconfigured = await fetchPublicAchievementsFromBackend({ backendBaseUrl: "" });
+  assert.equal(unconfigured.status, 503);
+
+  const badGateway = await fetchPublicAchievementsFromBackend({
+    backendBaseUrl: "https://api.example.com/api",
+    fetcher: async () => new Response("<html>Bad Gateway</html>", { status: 502 }),
+  });
+  assert.equal(badGateway.status, 502);
+  assert.equal(badGateway.body.success, false);
+
+  const unavailable = await fetchPublicAchievementsFromBackend({
+    backendBaseUrl: "https://api.example.com/api",
+    fetcher: async () => new Response(JSON.stringify({ success: false, message: "Maintenance" }), { status: 503 }),
+  });
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.body.message, "Maintenance");
+
+  const invalidJsonOk = await fetchPublicAchievementsFromBackend({
+    backendBaseUrl: "https://api.example.com/api",
+    fetcher: async () => new Response("not-json", { status: 200 }),
+  });
+  assert.equal(invalidJsonOk.status, 502);
+
+  const networkError = await fetchPublicAchievementsFromBackend({
+    backendBaseUrl: "https://api.example.com/api",
+    fetcher: async () => { throw new TypeError("fetch failed"); },
+  });
+  assert.equal(networkError.status, 502);
+  assert.equal(networkError.body.success, false);
+});
+
+test("client fetchPublicAchievements uses /api/achievements, sanitizes Safari Load failed, and supports retry", async () => {
+  let attempt = 0;
+  const flakyFetcher = async (url) => {
+    assert.equal(url, "/api/achievements");
+    attempt += 1;
+    if (attempt === 1) {
+      throw new TypeError("Load failed");
+    }
+    return new Response(JSON.stringify({ success: true, data: { items: [items[1]] } }), { status: 200 });
+  };
+
+  await assert.rejects(
+    () => fetchPublicAchievements({ fetcher: flakyFetcher }),
+    (err) => err.message.includes("Unable to load achievements right now") && !err.message.includes("Load failed")
+  );
+
+  const retried = await fetchPublicAchievements({ fetcher: flakyFetcher });
+  assert.equal(retried.length, 1);
+  assert.equal(retried[0].competitionName, "Drone Challenge");
+
+  const pageSource = readFileSync(resolve(process.cwd(), "src/app/achievements/page.jsx"), "utf8");
+  assert.ok(pageSource.includes("fetchPublicAchievements"));
+  assert.ok(pageSource.includes("Try again"));
 });

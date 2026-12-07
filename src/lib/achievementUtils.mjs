@@ -51,3 +51,57 @@ export function formatTeamMembers(teamMembers) {
     .filter(Boolean)
     .join(", ");
 }
+
+export function normalizeAchievementLoadError(cause) {
+  const message = typeof cause?.message === "string" ? cause.message.trim() : "";
+  const isBrowserNetworkError =
+    cause?.name === "TypeError" &&
+    (!message ||
+      message === "Load failed" ||
+      message === "Failed to fetch" ||
+      message.toLowerCase().includes("networkerror"));
+
+  if (isBrowserNetworkError) {
+    return "Unable to load achievements right now. Please check your connection and try again.";
+  }
+
+  return message || "Could not load achievements right now. Please try again.";
+}
+
+export async function fetchPublicAchievements({ fetcher = fetch, signal } = {}) {
+  try {
+    const response = await fetcher("/api/achievements", {
+      signal,
+      cache: "no-store",
+    });
+
+    const rawText = await response.text();
+    let data = null;
+    if (rawText && rawText.trim()) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = null;
+      }
+    }
+
+    if (!data || typeof data !== "object") {
+      throw new Error("Could not load achievements right now. Please try again.");
+    }
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message ||
+          data.error?.message ||
+          "Could not load achievements right now. Please try again."
+      );
+    }
+
+    return Array.isArray(data.data?.items) ? data.data.items : [];
+  } catch (cause) {
+    if (cause?.name === "AbortError") {
+      throw cause;
+    }
+    throw new Error(normalizeAchievementLoadError(cause));
+  }
+}
