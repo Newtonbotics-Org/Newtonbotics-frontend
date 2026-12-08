@@ -8,6 +8,8 @@ import {
   calculateDoomSpecialTotal,
   isDoomSpecialEnabled,
   normalizeDoomQuantity,
+  validateAndNormalizeEmail,
+  validateAndNormalizeIndianMobile,
   validateDoomSpecialForm,
 } from "../lib/doomSpecial.mjs";
 import {
@@ -179,8 +181,13 @@ test("Doom Special feature flag, ₹849 quantity (1–5), email validation, logo
   const trackPage = readFileSync(resolve(process.cwd(), "src/app/orders/track/page.jsx"), "utf8");
   const doomCss = readFileSync(resolve(process.cwd(), "src/app/orders/doom.css"), "utf8");
   assert.ok(ordersPage.includes("Enter Doom&apos;s Special"));
+  assert.ok(ordersPage.includes("LIMITED EDITION DROP"));
+  assert.ok(!ordersPage.includes("Limited Edition Drop · ₹"));
+  assert.ok(!ordersPage.includes("— ready in "));
   assert.ok(ordersPage.includes("Back to Regular Orders"));
   assert.ok(ordersPage.includes("/brand/newtonbotics-doom-logo.jpg"));
+  assert.ok(ordersPage.includes("/brand/doom-doomsday-mask.webp"));
+  assert.ok(!ordersPage.includes("Product photo coming soon"));
   assert.ok(!ordersPage.includes("sum(quantity"));
   assert.ok(ordersPage.includes("Decrease quantity"));
   assert.ok(ordersPage.includes("Increase quantity"));
@@ -227,4 +234,26 @@ test("laser engraving multi-image pricing and file validation helpers work accur
   assert.equal(validateEngravingFile({ name: "vector.svg", type: "image/svg+xml", size: 2048 }), null);
   assert.equal(typeof validateEngravingFile({ name: "malware.exe", type: "application/x-msdownload", size: 1024 }), "string");
   assert.equal(typeof validateEngravingFile({ name: "huge.png", type: "image/png", size: 15 * 1024 * 1024 }), "string");
+});
+
+test("Indian mobile and email validation accept valid formats, normalize, and reject invalid inputs", () => {
+  for (const rawPhone of ["9876543210", " 919876543210 ", "+91 98765 43210", "+91-9876543210"]) {
+    const res = validateAndNormalizeIndianMobile(rawPhone);
+    assert.equal(res.valid, true, `Expected valid phone: ${rawPhone}`);
+    assert.equal(res.value, "+919876543210");
+  }
+
+  for (const badPhone of ["", "12345", "1234567890", "9999999999", "98765abc10", "+14155552671"]) {
+    const res = validateAndNormalizeIndianMobile(badPhone);
+    assert.equal(res.valid, false, `Expected invalid phone: ${badPhone}`);
+  }
+
+  const goodEmail = validateAndNormalizeEmail("  Alice.Smith+doom@Rishihood.Edu.In  ");
+  assert.equal(goodEmail.valid, true);
+  assert.equal(goodEmail.value, "alice.smith+doom@rishihood.edu.in");
+
+  for (const badEmail of ["", "not-an-email", "a..b@example.com", "user@localhost", "user@-bad.com"]) {
+    const res = validateAndNormalizeEmail(badEmail);
+    assert.equal(res.valid, false, `Expected invalid email: ${badEmail}`);
+  }
 });
