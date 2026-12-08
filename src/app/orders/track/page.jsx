@@ -99,7 +99,14 @@ function TrackOrderContent() {
               <p className="font-mono text-xs text-[#ff8076]">{order.orderReference}</p>
               <h2 className="font-space-grotesk text-2xl font-semibold text-white">{order.modelName}</h2>
               <p className="text-sm text-white/65">
-                {order.serviceType === "laser_engraving" ? "Laser Engraving" : "3D Printing"}
+                {order.serviceType === "doom_special"
+                  ? "Doom Special"
+                  : order.serviceType === "laser_engraving"
+                    ? "Laser Engraving"
+                    : "3D Printing"}
+                {order.serviceType === "doom_special" && order.quantity
+                  ? ` · Qty ${order.quantity}`
+                  : ""}
               </p>
             </div>
             <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
@@ -119,15 +126,19 @@ function TrackOrderContent() {
               <dd className="mt-0.5 font-semibold capitalize text-white">{order.paymentStatus}</dd>
             </div>
             <div>
-              <dt className="text-white/55">Expected Delivery Date</dt>
+              <dt className="text-white/55">
+                {order.estimatedPrepTime ? "Estimated Preparation Time" : "Expected Delivery Date"}
+              </dt>
               <dd className="mt-0.5 font-semibold text-white">
-                {order.estimatedDeliveryDate
-                  ? new Date(order.estimatedDeliveryDate).toLocaleDateString("en-IN", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })
-                  : "Available after payment confirmation (+7 days)"}
+                {order.estimatedPrepTime
+                  ? order.estimatedPrepTime
+                  : order.estimatedDeliveryDate
+                    ? new Date(order.estimatedDeliveryDate).toLocaleDateString("en-IN", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })
+                    : "Available after payment confirmation (+7 days)"}
               </dd>
             </div>
             <div>

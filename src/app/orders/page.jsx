@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ExternalLink, ImagePlus, Layers, Printer, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, Clock, ExternalLink, ImagePlus, Layers, Minus, Plus, Printer, Shield, Sparkles, Trash2 } from "lucide-react";
+import "./doom.css";
+import {
+  DOOM_SPECIAL_PRODUCT,
+  calculateDoomSpecialTotal,
+  isDoomSpecialEnabled,
+  normalizeDoomQuantity,
+  validateDoomSpecialForm,
+} from "@/lib/doomSpecial.mjs";
 import {
   ENGRAVING_UNIT_PRICE,
   MAX_ENGRAVING_IMAGES,
@@ -29,6 +37,14 @@ const INITIAL_FORM = {
 };
 
 export default function OrdersPage() {
+  const doomEnabled = isDoomSpecialEnabled();
+  const [doomMode, setDoomMode] = useState(false);
+  const [doomForm, setDoomForm] = useState({ customerName: "", customerPhone: "", customerEmail: "", quantity: 1 });
+  const [doomSubmitting, setDoomSubmitting] = useState(false);
+  const [doomError, setDoomError] = useState("");
+  const [doomConfirmation, setDoomConfirmation] = useState(null);
+  const doomSummary = calculateDoomSpecialTotal(doomForm.quantity);
+
   const [form, setForm] = useState(INITIAL_FORM);
   const [engravingImages, setEngravingImages] = useState([]);
   const [uploadingCount, setUploadingCount] = useState(0);
@@ -135,6 +151,49 @@ export default function OrdersPage() {
     setEngravingImages((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleDoomSubmit = async (event) => {
+    event.preventDefault();
+    if (doomSubmitting) return;
+    setDoomError("");
+
+    const validationError = validateDoomSpecialForm(doomForm);
+    if (validationError) {
+      setDoomError(validationError);
+      return;
+    }
+
+    setDoomSubmitting(true);
+    try {
+      const response = await fetch("/api/fabrication-orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: doomForm.customerName.trim(),
+          customerPhone: doomForm.customerPhone.trim(),
+          customerEmail: doomForm.customerEmail.trim(),
+          quantity: doomSummary.quantity,
+          serviceType: DOOM_SPECIAL_PRODUCT.serviceType,
+        }),
+      });
+      const raw = await response.text();
+      let data = null;
+      try {
+        data = raw ? JSON.parse(raw) : null;
+      } catch {
+        data = null;
+      }
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.message || "Could not submit Doom Special order.");
+      }
+      setDoomConfirmation({ ...data.data, quantity: doomSummary.quantity, totalAmount: doomSummary.total });
+      setDoomForm({ customerName: "", customerPhone: "", customerEmail: "", quantity: 1 });
+    } catch (err) {
+      setDoomError(err instanceof Error ? err.message : "Could not submit order right now.");
+    } finally {
+      setDoomSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (submitting || uploadingCount > 0) return;
@@ -215,9 +274,303 @@ export default function OrdersPage() {
     }
   };
 
+  if (doomEnabled && doomMode) {
+    return (
+      <main className="relative min-h-screen overflow-hidden bg-gradient-to-b from-[#030604] via-[#06140c] to-[#030604] px-4 pb-20 pt-24 text-[#e5ece8] transition-colors duration-500 sm:px-8">
+        {/* Subtle restrained ambient green light accents */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="doom-ambient-glow absolute -left-24 top-28 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
+          <div className="doom-ambient-glow absolute -right-24 top-64 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
+          <span className="doom-float-particle absolute left-[18%] top-44 h-1.5 w-1.5 rounded-full bg-emerald-400/60" />
+          <span className="doom-float-particle absolute right-[22%] top-80 h-2 w-2 rounded-full bg-emerald-300/40" />
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-4xl space-y-8">
+          <header className="doom-banner-sweep rounded-xl border border-emerald-500/40 bg-gradient-to-br from-[#0b2517] via-[#07150d] to-[#050a07] p-6 shadow-[0_0_45px_rgba(16,185,129,0.16)] sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/45 bg-emerald-950/75 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Limited Promotional Drop</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDoomMode(false);
+                  setDoomError("");
+                }}
+                className="rounded-md border border-[#9aa8a0]/45 bg-black/45 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#d5dfd9] transition hover:border-emerald-400/70 hover:text-white hover:shadow-[0_0_16px_rgba(16,185,129,0.25)]"
+              >
+                Back to Regular Orders
+              </button>
+            </div>
+            <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element -- easily replaceable Doom Special brand logo */}
+              <img
+                src="/brand/newtonbotics-doom-logo.jpg"
+                alt="NewtonBotics Doom Special Logo"
+                className="h-24 w-24 shrink-0 rounded-xl border border-emerald-500/45 bg-black/70 object-contain p-1 shadow-[0_0_24px_rgba(16,185,129,0.28)] sm:h-28 sm:w-28"
+              />
+              <div>
+                <h1 className="font-space-grotesk text-4xl font-bold tracking-tight text-white sm:text-5xl">
+                  Doom&apos;s Special
+                </h1>
+                <p className="mt-2 max-w-2xl text-sm text-[#b7c4bd]">
+                  Reserve the limited-edition Doctor Doom Doomsday Mask fabricated by the NewtonBotics Lab.
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <section className="relative grid gap-6 rounded-xl border border-emerald-500/35 bg-[#08170e]/95 p-6 shadow-[0_0_36px_rgba(16,185,129,0.14)] md:grid-cols-5">
+            {/* Product Image Placeholder — replace inner block with <img src="..." /> when ready */}
+            <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-emerald-400/45 bg-gradient-to-b from-[#0f2c1c] to-[#050b07] p-6 text-center shadow-[inset_0_0_30px_rgba(16,185,129,0.12)] md:col-span-2">
+              <div aria-hidden="true" className="doom-ambient-glow pointer-events-none absolute inset-4 rounded-full bg-emerald-500/15 blur-2xl" />
+              <Shield className="relative z-10 h-14 w-14 text-emerald-400/90" aria-hidden="true" />
+              <p className="relative z-10 mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
+                Product Preview
+              </p>
+              <p className="relative z-10 mt-1 text-xs text-[#95a69d]">
+                Product photo coming soon
+              </p>
+            </div>
+
+            <div className="flex flex-col justify-between space-y-4 md:col-span-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400">
+                  Featured Edition
+                </p>
+                <h2 className="mt-1 font-space-grotesk text-2xl font-bold text-white">
+                  {DOOM_SPECIAL_PRODUCT.name}
+                </h2>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg border border-emerald-500/30 bg-black/40 p-3 shadow-[0_0_16px_rgba(16,185,129,0.08)]">
+                    <p className="text-xs text-[#95a69d]">Fixed Price</p>
+                    <p className="mt-0.5 text-xl font-bold text-emerald-300">
+                      ₹{DOOM_SPECIAL_PRODUCT.unitPrice} <span className="text-xs font-normal text-[#b7c4bd]">per mask</span>
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-emerald-500/30 bg-black/40 p-3 shadow-[0_0_16px_rgba(16,185,129,0.08)]">
+                    <p className="text-xs text-[#95a69d]">Estimated Preparation Time</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-lg font-semibold text-white">
+                      <Clock className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <span>{DOOM_SPECIAL_PRODUCT.estimatedPrepTime}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <a
+                  href={DOOM_SPECIAL_PRODUCT.modelUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-md border border-emerald-400/45 bg-emerald-950/65 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-900/75 hover:shadow-[0_0_16px_rgba(16,185,129,0.25)]"
+                >
+                  <span>View MakerWorld Model</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </section>
+
+          {doomConfirmation ? (
+            <section role="status" className="space-y-4 rounded-xl border border-emerald-400/45 bg-emerald-950/45 p-6 shadow-[0_0_25px_rgba(16,185,129,0.16)]">
+              <div className="flex items-center gap-2 text-emerald-300">
+                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+                <h2 className="font-space-grotesk text-2xl font-semibold text-white">
+                  Doom Special Order Confirmed
+                </h2>
+              </div>
+              <p className="text-sm text-[#d5dfd9]">
+                Your order reference is{" "}
+                <strong className="font-mono text-emerald-300">{doomConfirmation.orderReference}</strong>{" "}
+                ({doomConfirmation.quantity || 1} × ₹{DOOM_SPECIAL_PRODUCT.unitPrice} ={" "}
+                <strong>₹{(doomConfirmation.totalAmount ?? DOOM_SPECIAL_PRODUCT.unitPrice).toLocaleString("en-IN")}</strong>).
+                Estimated preparation time: <strong>{DOOM_SPECIAL_PRODUCT.estimatedPrepTime}</strong>.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href={`/orders/track?token=${encodeURIComponent(doomConfirmation.trackingToken)}`}
+                  className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 hover:shadow-[0_0_16px_rgba(16,185,129,0.35)]"
+                >
+                  Track Order Status
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setDoomConfirmation(null)}
+                  className="rounded-md border border-emerald-400/35 px-4 py-2 text-sm text-[#d5dfd9] hover:bg-emerald-950/60"
+                >
+                  Place Another Doom Order
+                </button>
+              </div>
+            </section>
+          ) : null}
+
+          <section className="rounded-xl border border-emerald-500/35 bg-[#08170e]/95 p-6 shadow-[0_0_30px_rgba(16,185,129,0.1)] sm:p-8">
+            <h2 className="font-space-grotesk text-xl font-semibold text-white">
+              Quick Reservation
+            </h2>
+            <p className="mt-1 text-xs text-[#95a69d]">
+              No account required. Enter your name, phone number, email address, and mask quantity (₹{DOOM_SPECIAL_PRODUCT.unitPrice} per mask).
+            </p>
+            {doomError ? (
+              <div role="alert" className="mt-4 rounded-md border border-red-400/40 bg-red-950/50 p-3 text-sm text-red-100">
+                {doomError}
+              </div>
+            ) : null}
+
+            <form onSubmit={handleDoomSubmit} className="mt-5 grid gap-5 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-[#d5dfd9]">
+                Customer Name *
+                <input
+                  required
+                  type="text"
+                  value={doomForm.customerName}
+                  onChange={(e) => setDoomForm({ ...doomForm, customerName: e.target.value })}
+                  placeholder="Enter your full name"
+                  className="mt-1.5 w-full rounded-md border border-emerald-500/35 bg-[#040906] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/40"
+                />
+              </label>
+
+              <label className="block text-sm font-medium text-[#d5dfd9]">
+                Phone Number *
+                <input
+                  required
+                  type="tel"
+                  value={doomForm.customerPhone}
+                  onChange={(e) => setDoomForm({ ...doomForm, customerPhone: e.target.value })}
+                  placeholder="+91 9876543210"
+                  className="mt-1.5 w-full rounded-md border border-emerald-500/35 bg-[#040906] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/40"
+                />
+              </label>
+
+              <label className="block text-sm font-medium text-[#d5dfd9] sm:col-span-2">
+                Email Address *
+                <input
+                  required
+                  type="email"
+                  value={doomForm.customerEmail}
+                  onChange={(e) => setDoomForm({ ...doomForm, customerEmail: e.target.value })}
+                  placeholder="you@example.com"
+                  className="mt-1.5 w-full rounded-md border border-emerald-500/35 bg-[#040906] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/40"
+                />
+              </label>
+
+              <div className="sm:col-span-2 flex flex-col gap-4 rounded-lg border border-emerald-500/30 bg-black/35 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <span className="block text-sm font-medium text-[#d5dfd9]">Quantity *</span>
+                  <span className="text-xs text-[#95a69d]">
+                    Min {DOOM_SPECIAL_PRODUCT.minQuantity}, Max {DOOM_SPECIAL_PRODUCT.maxQuantity} masks per order
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-2 self-start rounded-lg border border-emerald-500/40 bg-[#050d08] p-1 transition hover:border-emerald-400/70 hover:shadow-[0_0_16px_rgba(16,185,129,0.2)] sm:self-auto">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    disabled={doomSummary.quantity <= DOOM_SPECIAL_PRODUCT.minQuantity}
+                    onClick={() =>
+                      setDoomForm((prev) => ({
+                        ...prev,
+                        quantity: normalizeDoomQuantity(prev.quantity - 1),
+                      }))
+                    }
+                    className="flex h-9 w-9 items-center justify-center rounded-md bg-emerald-950/80 text-emerald-200 transition hover:bg-emerald-800/80 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Minus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <span
+                    data-testid="doom-quantity-value"
+                    className="min-w-[2.5rem] text-center font-mono text-base font-bold text-white"
+                  >
+                    {doomSummary.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    disabled={doomSummary.quantity >= DOOM_SPECIAL_PRODUCT.maxQuantity}
+                    onClick={() =>
+                      setDoomForm((prev) => ({
+                        ...prev,
+                        quantity: normalizeDoomQuantity(prev.quantity + 1),
+                      }))
+                    }
+                    className="flex h-9 w-9 items-center justify-center rounded-md bg-emerald-950/80 text-emerald-200 transition hover:bg-emerald-800/80 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="sm:col-span-2 grid gap-3 rounded-lg border border-emerald-500/30 bg-emerald-950/30 p-4 text-sm sm:grid-cols-3">
+                <div>
+                  <p className="text-xs text-[#95a69d]">Unit Price</p>
+                  <p className="font-semibold text-white">₹{doomSummary.unitPrice}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#95a69d]">Quantity Selected</p>
+                  <p className="font-semibold text-white">{doomSummary.quantity}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#95a69d]">Total Amount</p>
+                  <p className="text-lg font-bold text-emerald-300">
+                    ₹{doomSummary.total.toLocaleString("en-IN")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={doomSubmitting}
+                  className="rounded-md bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_22px_rgba(16,185,129,0.28)] transition hover:bg-emerald-500 hover:shadow-[0_0_28px_rgba(16,185,129,0.45)] disabled:opacity-50"
+                >
+                  {doomSubmitting
+                    ? "Submitting..."
+                    : `Order ${doomSummary.quantity} ${doomSummary.quantity === 1 ? "Mask" : "Masks"} (₹${doomSummary.total.toLocaleString("en-IN")})`}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="min-h-screen bg-[#0e1013] px-4 pb-20 pt-24 text-white sm:px-8">
+    <main className="min-h-screen bg-[#0e1013] px-4 pb-20 pt-24 text-white transition-colors duration-500 sm:px-8">
       <div className="mx-auto max-w-5xl space-y-10">
+        {doomEnabled ? (
+          <div className="doom-banner-sweep flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-500/40 bg-gradient-to-r from-[#07180e] via-[#0c2617] to-[#08120c] px-5 py-4 shadow-[0_0_28px_rgba(16,185,129,0.16)]">
+            <div className="flex items-center gap-3.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- Doom Special promotional logo */}
+              <img
+                src="/brand/newtonbotics-doom-logo.jpg"
+                alt="NewtonBotics Doom Special"
+                className="h-12 w-12 shrink-0 rounded-lg border border-emerald-500/40 bg-black/60 object-contain p-0.5"
+              />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
+                  Limited Edition Drop · ₹{DOOM_SPECIAL_PRODUCT.unitPrice}
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-white">
+                  {DOOM_SPECIAL_PRODUCT.name} — ready in {DOOM_SPECIAL_PRODUCT.estimatedPrepTime}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDoomMode(true);
+                setError("");
+              }}
+              className="inline-flex items-center gap-2 rounded-md border border-emerald-400/55 bg-emerald-700/85 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 hover:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
+            >
+              <Shield className="h-4 w-4" aria-hidden="true" />
+              <span>Enter Doom&apos;s Special</span>
+            </button>
+          </div>
+        ) : null}
+
         <header className="border-b border-white/10 pb-8">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#ff6257]">
             NewtonBotics / Fabrication Lab
@@ -260,8 +613,7 @@ export default function OrdersPage() {
             </div>
             <ul className="space-y-2 text-sm text-white/75">
               <li>Rate per engraved item: <strong>₹{ENGRAVING_UNIT_PRICE}</strong></li>
-              <li>Upload one or more design images (PNG, JPG, WEBP, GIF, or SVG, up to 10 MB each).</li>
-              <li>Set the exact quantity for each image — total = sum(quantity × ₹{ENGRAVING_UNIT_PRICE}).</li>
+              <li>Upload one or more design images (PNG, JPG, WEBP, GIF, or SVG, up to 10 MB each) and set the quantity for each image.</li>
             </ul>
             <p className="mt-3 text-xs text-white/50">
               Production begins only after quotation approval and payment confirmation.

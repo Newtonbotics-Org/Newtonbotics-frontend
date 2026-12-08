@@ -4,6 +4,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { forwardFabricationBackend, normalizeTrackingToken } from "../lib/fabricationProxy.mjs";
 import {
+  DOOM_SPECIAL_PRODUCT,
+  calculateDoomSpecialTotal,
+  isDoomSpecialEnabled,
+  normalizeDoomQuantity,
+  validateDoomSpecialForm,
+} from "../lib/doomSpecial.mjs";
+import {
   ENGRAVING_UNIT_PRICE,
   calculateEngravingTotals,
   isValidHttpUrl,
@@ -84,6 +91,103 @@ test("normalizeTrackingToken handles raw, uppercase, URL-encoded, full URL, and 
   );
   assert.equal(normalizeTrackingToken(""), "");
   assert.equal(/^[a-f0-9]{64}$/.test(normalizeTrackingToken("bad-token")), false);
+});
+
+test("Doom Special feature flag, ₹849 quantity (1–5), email validation, logo, and no frontend formulas work", () => {
+  assert.equal(DOOM_SPECIAL_PRODUCT.unitPrice, 849);
+  assert.equal(DOOM_SPECIAL_PRODUCT.minQuantity, 1);
+  assert.equal(DOOM_SPECIAL_PRODUCT.maxQuantity, 5);
+  assert.equal(DOOM_SPECIAL_PRODUCT.estimatedPrepTime, "3–4 days");
+  assert.equal(isDoomSpecialEnabled({}), true);
+  assert.equal(isDoomSpecialEnabled({ NEXT_PUBLIC_DOOM_SPECIAL_ENABLED: "false" }), false);
+  assert.equal(isDoomSpecialEnabled({ NEXT_PUBLIC_DOOM_SPECIAL_ENABLED: "0" }), false);
+
+  assert.equal(calculateDoomSpecialTotal(1).total, 849);
+  assert.equal(calculateDoomSpecialTotal(2).total, 1698);
+  assert.equal(calculateDoomSpecialTotal(3).total, 2547);
+  assert.equal(calculateDoomSpecialTotal(5).total, 4245);
+  assert.equal(normalizeDoomQuantity(0), 1);
+  assert.equal(normalizeDoomQuantity(-2), 1);
+  assert.equal(normalizeDoomQuantity(1.5), 1);
+  assert.equal(normalizeDoomQuantity(6), 5);
+
+  assert.equal(
+    validateDoomSpecialForm({
+      customerName: "Victor",
+      customerPhone: "+91 9876543210",
+      customerEmail: "victor@example.com",
+      quantity: 5,
+    }),
+    null
+  );
+  assert.equal(
+    typeof validateDoomSpecialForm({
+      customerName: "Victor",
+      customerPhone: "+91 9876543210",
+      customerEmail: "bad-email",
+      quantity: 1,
+    }),
+    "string"
+  );
+  assert.equal(
+    typeof validateDoomSpecialForm({
+      customerName: "",
+      customerPhone: "+91 9876543210",
+      customerEmail: "victor@example.com",
+      quantity: 1,
+    }),
+    "string"
+  );
+  assert.equal(
+    typeof validateDoomSpecialForm({
+      customerName: "Victor",
+      customerPhone: "123",
+      customerEmail: "victor@example.com",
+      quantity: 1,
+    }),
+    "string"
+  );
+  assert.equal(
+    typeof validateDoomSpecialForm({
+      customerName: "Victor",
+      customerPhone: "+91 9876543210",
+      customerEmail: "victor@example.com",
+      quantity: 0,
+    }),
+    "string"
+  );
+  assert.equal(
+    typeof validateDoomSpecialForm({
+      customerName: "Victor",
+      customerPhone: "+91 9876543210",
+      customerEmail: "victor@example.com",
+      quantity: 6,
+    }),
+    "string"
+  );
+  assert.equal(
+    typeof validateDoomSpecialForm({
+      customerName: "Victor",
+      customerPhone: "+91 9876543210",
+      customerEmail: "victor@example.com",
+      quantity: 1.5,
+    }),
+    "string"
+  );
+
+  const ordersPage = readFileSync(resolve(process.cwd(), "src/app/orders/page.jsx"), "utf8");
+  const trackPage = readFileSync(resolve(process.cwd(), "src/app/orders/track/page.jsx"), "utf8");
+  const doomCss = readFileSync(resolve(process.cwd(), "src/app/orders/doom.css"), "utf8");
+  assert.ok(ordersPage.includes("Enter Doom&apos;s Special"));
+  assert.ok(ordersPage.includes("Back to Regular Orders"));
+  assert.ok(ordersPage.includes("/brand/newtonbotics-doom-logo.jpg"));
+  assert.ok(!ordersPage.includes("sum(quantity"));
+  assert.ok(ordersPage.includes("Decrease quantity"));
+  assert.ok(ordersPage.includes("Increase quantity"));
+  assert.ok(ordersPage.includes("isDoomSpecialEnabled"));
+  assert.ok(doomCss.includes("prefers-reduced-motion: reduce"));
+  assert.ok(trackPage.includes("doom_special"));
+  assert.ok(trackPage.includes("estimatedPrepTime"));
 });
 
 test("model URL HTTP/HTTPS validator accepts valid URLs and rejects unsafe/invalid URLs", () => {
