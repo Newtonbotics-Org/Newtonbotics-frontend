@@ -9,6 +9,8 @@ import {
   calculateDoomSpecialTotal,
   isDoomSpecialEnabled,
   normalizeDoomQuantity,
+  validateAndNormalizeEmail,
+  validateAndNormalizeIndianMobile,
   validateDoomSpecialForm,
 } from "@/lib/doomSpecial.mjs";
 import {
@@ -162,6 +164,9 @@ export default function OrdersPage() {
       return;
     }
 
+    const normalizedPhone = validateAndNormalizeIndianMobile(doomForm.customerPhone).value;
+    const normalizedEmail = validateAndNormalizeEmail(doomForm.customerEmail).value;
+
     setDoomSubmitting(true);
     try {
       const response = await fetch("/api/fabrication-orders", {
@@ -169,8 +174,8 @@ export default function OrdersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerName: doomForm.customerName.trim(),
-          customerPhone: doomForm.customerPhone.trim(),
-          customerEmail: doomForm.customerEmail.trim(),
+          customerPhone: normalizedPhone,
+          customerEmail: normalizedEmail,
           quantity: doomSummary.quantity,
           serviceType: DOOM_SPECIAL_PRODUCT.serviceType,
         }),
@@ -183,7 +188,10 @@ export default function OrdersPage() {
         data = null;
       }
       if (!response.ok || !data?.success) {
-        throw new Error(data?.message || "Could not submit Doom Special order.");
+        const detail = Array.isArray(data?.error?.details) && data.error.details.length
+          ? data.error.details.map((d) => d.msg || d.message).filter(Boolean).join(", ")
+          : "";
+        throw new Error(detail || data?.message || data?.error?.message || "Could not submit Doom Special order.");
       }
       setDoomConfirmation({ ...data.data, quantity: doomSummary.quantity, totalAmount: doomSummary.total });
       setDoomForm({ customerName: "", customerPhone: "", customerEmail: "", quantity: 1 });
@@ -322,15 +330,19 @@ export default function OrdersPage() {
           </header>
 
           <section className="relative grid gap-6 rounded-xl border border-emerald-500/35 bg-[#08170e]/95 p-6 shadow-[0_0_36px_rgba(16,185,129,0.14)] md:grid-cols-5">
-            {/* Product Image Placeholder — replace inner block with <img src="..." /> when ready */}
-            <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-emerald-400/45 bg-gradient-to-b from-[#0f2c1c] to-[#050b07] p-6 text-center shadow-[inset_0_0_30px_rgba(16,185,129,0.12)] md:col-span-2">
-              <div aria-hidden="true" className="doom-ambient-glow pointer-events-none absolute inset-4 rounded-full bg-emerald-500/15 blur-2xl" />
-              <Shield className="relative z-10 h-14 w-14 text-emerald-400/90" aria-hidden="true" />
-              <p className="relative z-10 mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
+            {/* Doom Mask Product Preview */}
+            <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-lg border border-emerald-500/40 bg-gradient-to-b from-[#0d2417] via-[#08150e] to-[#040a06] p-4 text-center shadow-[inset_0_0_28px_rgba(16,185,129,0.14)] md:col-span-2">
+              <div aria-hidden="true" className="doom-ambient-glow pointer-events-none absolute inset-4 rounded-full bg-emerald-500/10 blur-2xl" />
+              <div className="relative z-10 flex h-56 w-full items-center justify-center overflow-hidden rounded-md bg-gradient-to-b from-zinc-100 to-zinc-200/95 p-3 ring-1 ring-emerald-400/30 sm:h-64">
+                {/* eslint-disable-next-line @next/next/no-img-element -- Static Doom mask product preview */}
+                <img
+                  src="/brand/doom-doomsday-mask.webp"
+                  alt="Doctor Doom Doomsday Mask metallic silver product preview"
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+              <p className="relative z-10 mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300/90">
                 Product Preview
-              </p>
-              <p className="relative z-10 mt-1 text-xs text-[#95a69d]">
-                Product photo coming soon
               </p>
             </div>
 
@@ -550,10 +562,10 @@ export default function OrdersPage() {
               />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
-                  Limited Edition Drop · ₹{DOOM_SPECIAL_PRODUCT.unitPrice}
+                  LIMITED EDITION DROP
                 </p>
                 <p className="mt-0.5 text-sm font-medium text-white">
-                  {DOOM_SPECIAL_PRODUCT.name} — ready in {DOOM_SPECIAL_PRODUCT.estimatedPrepTime}
+                  {DOOM_SPECIAL_PRODUCT.name}
                 </p>
               </div>
             </div>
