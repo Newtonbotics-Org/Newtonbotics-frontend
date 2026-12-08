@@ -28,6 +28,7 @@ const NAV_LINKS = [
   { href: "/ourTeam", label: "Team" },
   { href: "/News", label: "News" },
   { href: "/achievements", label: "Achievements" },
+  { href: "/orders", label: "3D Printing" },
   { href: "/Gallery", label: "Gallery" },
   { href: "/aboutus", label: "About" },
   { href: "/contact", label: "Contact" },

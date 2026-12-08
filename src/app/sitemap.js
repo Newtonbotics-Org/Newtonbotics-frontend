@@ -14,6 +14,7 @@ const STATIC_ROUTES = [
   { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   { path: "/ourTeam", changeFrequency: "monthly", priority: 0.8 },
   { path: "/achievements", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/orders", changeFrequency: "weekly", priority: 0.8 },
   { path: "/research-areas", changeFrequency: "monthly", priority: 0.8 },
   { path: "/Inventory", changeFrequency: "weekly", priority: 0.6 },
   { path: "/Resources", changeFrequency: "weekly", priority: 0.6 },
