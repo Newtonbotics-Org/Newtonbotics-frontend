@@ -1,0 +1,67 @@
+@keyframes doomSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  50%,
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes doomAmbientPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
+@keyframes doomFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-10px);
+    opacity: 0.55;
+  }
+}
+
+.doom-banner-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.doom-banner-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(52, 211, 153, 0.14) 50%,
+    transparent 100%
+  );
+  animation: doomSweep 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.doom-ambient-glow {
+  animation: doomAmbientPulse 5s ease-in-out infinite;
+}
+
+.doom-float-particle {
+  animation: doomFloat 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doom-banner-sweep::after,
+  .doom-ambient-glow,
+  .doom-float-particle {
+    animation: none;
+  }
+}
