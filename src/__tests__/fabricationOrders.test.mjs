@@ -95,8 +95,8 @@ test("normalizeTrackingToken handles raw, uppercase, URL-encoded, full URL, and 
   assert.equal(/^[a-f0-9]{64}$/.test(normalizeTrackingToken("bad-token")), false);
 });
 
-test("Doom Special feature flag, ₹849 quantity (1–5), email validation, logo, and no frontend formulas work", () => {
-  assert.equal(DOOM_SPECIAL_PRODUCT.unitPrice, 849);
+test("Doom Special feature flag, ₹499 quantity (1–5), email validation, logo, and no frontend formulas work", () => {
+  assert.equal(DOOM_SPECIAL_PRODUCT.unitPrice, 499);
   assert.equal(DOOM_SPECIAL_PRODUCT.minQuantity, 1);
   assert.equal(DOOM_SPECIAL_PRODUCT.maxQuantity, 5);
   assert.equal(DOOM_SPECIAL_PRODUCT.estimatedPrepTime, "3–4 days");
@@ -104,10 +104,10 @@ test("Doom Special feature flag, ₹849 quantity (1–5), email validation, logo
   assert.equal(isDoomSpecialEnabled({ NEXT_PUBLIC_DOOM_SPECIAL_ENABLED: "false" }), false);
   assert.equal(isDoomSpecialEnabled({ NEXT_PUBLIC_DOOM_SPECIAL_ENABLED: "0" }), false);
 
-  assert.equal(calculateDoomSpecialTotal(1).total, 849);
-  assert.equal(calculateDoomSpecialTotal(2).total, 1698);
-  assert.equal(calculateDoomSpecialTotal(3).total, 2547);
-  assert.equal(calculateDoomSpecialTotal(5).total, 4245);
+  assert.equal(calculateDoomSpecialTotal(1).total, 499);
+  assert.equal(calculateDoomSpecialTotal(2).total, 998);
+  assert.equal(calculateDoomSpecialTotal(3).total, 1497);
+  assert.equal(calculateDoomSpecialTotal(5).total, 2495);
   assert.equal(normalizeDoomQuantity(0), 1);
   assert.equal(normalizeDoomQuantity(-2), 1);
   assert.equal(normalizeDoomQuantity(1.5), 1);

@@ -2,7 +2,7 @@ export const DOOM_SPECIAL_PRODUCT = Object.freeze({
   serviceType: "doom_special",
   name: "Doctor Doom Doomsday Mask",
   modelUrl: "https://makerworld.com/en/models/3267759-doctor-doom-doomsday-mask#profileId-3705017",
-  unitPrice: 849,
+  unitPrice: 499,
   minQuantity: 1,
   maxQuantity: 5,
   estimatedPrepTime: "3–4 days",
