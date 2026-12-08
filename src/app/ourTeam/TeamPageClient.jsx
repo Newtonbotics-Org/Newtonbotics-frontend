@@ -8,6 +8,7 @@ import RemoteImage from "@/components/RemoteImage";
 import clubData from "../AllDatas/data.json";
 import { sortLeadershipTeam } from "@/lib/publicTeam";
 import { partitionTeamRoster } from "@/lib/teamRoster.mjs";
+import { formatRoleLabel, formatSubroleList } from "@/lib/roleLabels.mjs";
 
 const AVATAR_FILLS = [
   "bg-ink text-paper",
@@ -30,15 +31,12 @@ function avatarFill(person) {
 }
 
 function formatSubroles(subroles) {
-  if (!subroles || subroles.length === 0) return null;
-  return subroles
-    .map((subrole) => subrole.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()))
-    .join(", ");
+  return formatSubroleList(subroles);
 }
 
 function getDisplayRole(person) {
   if (person.subroles && person.subroles.length > 0) return formatSubroles(person.subroles);
-  return person.role?.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase());
+  return formatRoleLabel(person.role);
 }
 
 export default function TeamPageClient({

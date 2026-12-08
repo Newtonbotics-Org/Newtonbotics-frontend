@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { formatRoleLabel } from "@/lib/roleLabels.mjs";
 import {
   ArrowRight,
   BookOpen,
@@ -34,8 +35,7 @@ const NAV_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-const formatRole = (value) =>
-  value?.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+const formatRole = (value) => formatRoleLabel(value);
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);

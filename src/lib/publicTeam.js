@@ -1,11 +1,8 @@
 import { fetchApi } from "./api.js";
+import { formatRoleLabel, formatSubroleList } from "./roleLabels.mjs";
 
 export function formatSubroles(subroles) {
-  if (!Array.isArray(subroles) || !subroles.length) return null;
-  const formatted = subroles
-    .filter(Boolean)
-    .map((subrole) => String(subrole).replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()));
-  return formatted.length ? formatted.join(", ") : null;
+  return formatSubroleList(subroles);
 }
 
 export function getPersonDisplayName(person) {
@@ -24,7 +21,7 @@ export function getPersonDisplayRole(person) {
   if (fromSubroles) return fromSubroles;
   if (person.specialization) return person.specialization;
   if (person.role) {
-    return person.role.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+    return formatRoleLabel(person.role);
   }
   return "";
 }

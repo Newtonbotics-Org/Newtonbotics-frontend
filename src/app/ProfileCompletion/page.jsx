@@ -18,6 +18,7 @@ import {
   passwordRules,
 } from "../auth/components/AuthFields";
 import { titleCase } from "@/lib/labUi";
+import { formatRoleLabel } from "@/lib/roleLabels.mjs";
 import {
   OTHER_ACADEMIC_YEAR,
   PASSING_YEARS,
@@ -582,7 +583,7 @@ export default function ProfileCompletionPage() {
                     <div className="flex flex-wrap gap-1.5">
                       {subroles.map((subrole, idx) => (
                         <span key={idx} className="nb-chip nb-chip-outline">
-                          {titleCase(subrole)}
+                          {formatRoleLabel(subrole)}
                         </span>
                       ))}
                     </div>
