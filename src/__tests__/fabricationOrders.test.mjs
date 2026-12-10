@@ -21,9 +21,12 @@ import {
 } from "../lib/engravingOrder.mjs";
 import {
   DEFAULT_SIZING_LABEL,
+  MAX_MODEL_DIMENSION_CM,
+  MAX_MODEL_DIMENSION_MM,
   SIZING_MODES,
   build3DPrintingOrderPayload,
   validate3DPrintingSizing,
+  validateModelDimensions,
 } from "../lib/fabricationOrderSizing.mjs";
 
 test("fabrication proxy forwards order submission and tracking, and handles non-JSON/network errors", async () => {
@@ -111,6 +114,32 @@ test("frontend navbar, /orders page, and /orders/track page are properly wired",
   });
   assert.equal(customPayload.sizingMode, "custom");
   assert.equal(customPayload.modelHeightCm, 12.5);
+
+  // 25 cm (250 mm) max X/Y/Z dimension enforcement across both default and custom modes
+  assert.equal(MAX_MODEL_DIMENSION_CM, 25);
+  assert.equal(MAX_MODEL_DIMENSION_MM, 250);
+  assert.equal(validateModelDimensions({ x: 25, y: 25, z: 25, unit: "cm" }).valid, true);
+  assert.equal(validateModelDimensions({ x: 250, y: 250, z: 250, unit: "mm" }).valid, true);
+  assert.equal(validateModelDimensions({ x: 25.1, y: 10, z: 10, unit: "cm" }).valid, false);
+  assert.equal(validateModelDimensions({ x: 10, y: 26, z: 10, unit: "cm" }).valid, false);
+  assert.equal(validateModelDimensions({ x: 10, y: 10, z: 251, unit: "mm" }).valid, false);
+
+  assert.equal(
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.DEFAULT, originalDimensionsMm: { x: 250, y: 240, z: 200 } }).valid,
+    true
+  );
+  assert.equal(
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.DEFAULT, originalDimensionsMm: { x: 251, y: 100, z: 100 } }).valid,
+    false
+  );
+  assert.equal(
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelDimensionsCm: { x: 20, y: 26, z: 15 } }).valid,
+    false
+  );
+  assert.equal(
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelDimensionsCm: { x: 20, y: 25, z: 15 } }).valid,
+    true
+  );
   assert.ok(ordersPage.includes("/api/fabrication-orders"));
   assert.ok(ordersPage.includes("/api/fabrication-orders/upload-sign"));
   assert.ok(!ordersPage.includes("competitionName"));
@@ -136,8 +165,12 @@ test("normalizeTrackingToken handles raw, uppercase, URL-encoded, full URL, and 
   assert.equal(/^[a-f0-9]{64}$/.test(normalizeTrackingToken("bad-token")), false);
 });
 
-test("Doom Special feature flag, ₹499 quantity (1–5), email validation, logo, and no frontend formulas work", () => {
+test("Doom Special feature flag, ₹499 quantity (1–5), updated MakerWorld link, email validation, and logo work", () => {
   assert.equal(DOOM_SPECIAL_PRODUCT.unitPrice, 499);
+  assert.equal(
+    DOOM_SPECIAL_PRODUCT.modelUrl,
+    "https://makerworld.com/en/models/3170381-dr-doom-mask-marvel-doctor-doom-cosplay-mask?from=search#profileId-3584343"
+  );
   assert.equal(DOOM_SPECIAL_PRODUCT.minQuantity, 1);
   assert.equal(DOOM_SPECIAL_PRODUCT.maxQuantity, 5);
   assert.equal(DOOM_SPECIAL_PRODUCT.estimatedPrepTime, "3–4 days");

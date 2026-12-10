@@ -24,6 +24,8 @@ import {
 import {
   CUSTOM_SIZING_LABEL,
   DEFAULT_SIZING_LABEL,
+  MAX_MODEL_DIMENSION_CM,
+  MAX_MODEL_DIMENSION_MM,
   SIZING_MODES,
   build3DPrintingOrderPayload,
   validate3DPrintingSizing,
@@ -40,6 +42,10 @@ const INITIAL_FORM = {
   modelUrl: "",
   sizingMode: SIZING_MODES.DEFAULT,
   modelHeightCm: "",
+  dimensionX: "",
+  dimensionY: "",
+  dimensionZ: "",
+  originalDimensionsMm: { x: "", y: "", z: "" },
   colourCount: 1,
   selectedColours: ["Black"],
   modelNotes: "",
@@ -224,6 +230,11 @@ export default function OrdersPage() {
       const sizingCheck = validate3DPrintingSizing({
         sizingMode: form.sizingMode,
         modelHeightCm: form.modelHeightCm,
+        modelDimensionsCm:
+          form.sizingMode === SIZING_MODES.CUSTOM
+            ? { x: form.dimensionX, y: form.dimensionY, z: form.dimensionZ }
+            : undefined,
+        originalDimensionsMm: form.originalDimensionsMm,
       });
       if (!sizingCheck.valid) {
         setError(sizingCheck.error);
@@ -740,7 +751,16 @@ export default function OrdersPage() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <button
                       type="button"
-                      onClick={() => setForm({ ...form, sizingMode: SIZING_MODES.DEFAULT, modelHeightCm: "" })}
+                      onClick={() =>
+                        setForm({
+                          ...form,
+                          sizingMode: SIZING_MODES.DEFAULT,
+                          modelHeightCm: "",
+                          dimensionX: "",
+                          dimensionY: "",
+                          dimensionZ: "",
+                        })
+                      }
                       className={`rounded-md border p-3 text-left text-sm transition ${
                         form.sizingMode === SIZING_MODES.DEFAULT
                           ? "border-[#ff6257] bg-[#ff6257]/15 text-white"
@@ -749,7 +769,7 @@ export default function OrdersPage() {
                     >
                       <div className="font-semibold">{DEFAULT_SIZING_LABEL}</div>
                       <p className="mt-1 text-xs text-white/60">
-                        Uses the uploaded model&apos;s original dimensions without scaling or resizing.
+                        Uses the uploaded model&apos;s original dimensions without scaling (max {MAX_MODEL_DIMENSION_CM} cm / {MAX_MODEL_DIMENSION_MM} mm on X, Y, Z).
                       </p>
                     </button>
                     <button
@@ -763,27 +783,57 @@ export default function OrdersPage() {
                     >
                       <div className="font-semibold">{CUSTOM_SIZING_LABEL}</div>
                       <p className="mt-1 text-xs text-white/60">
-                        Specify a custom target height in centimetres to resize the model.
+                        Specify custom X, Y, and Z dimensions in cm (max {MAX_MODEL_DIMENSION_CM} cm / {MAX_MODEL_DIMENSION_MM} mm per axis).
                       </p>
                     </button>
                   </div>
                 </div>
 
                 {form.sizingMode === SIZING_MODES.CUSTOM ? (
-                  <label className="block text-sm font-medium text-white/85">
-                    Custom model height in cm *
-                    <input
-                      required
-                      type="number"
-                      min="0.1"
-                      max="500"
-                      step="0.1"
-                      value={form.modelHeightCm}
-                      onChange={(e) => setForm({ ...form, modelHeightCm: e.target.value })}
-                      placeholder="e.g., 12.5"
-                      className="mt-1.5 w-full rounded-md border border-white/20 bg-[#0e1013] px-3 py-2 text-sm text-white"
-                    />
-                  </label>
+                  <div className="md:col-span-2 grid gap-3 sm:grid-cols-3">
+                    <label className="block text-sm font-medium text-white/85">
+                      Width X (cm) *
+                      <input
+                        required
+                        type="number"
+                        min="0.1"
+                        max={MAX_MODEL_DIMENSION_CM}
+                        step="0.1"
+                        value={form.dimensionX}
+                        onChange={(e) => setForm({ ...form, dimensionX: e.target.value })}
+                        placeholder="Max 25 cm"
+                        className="mt-1.5 w-full rounded-md border border-white/20 bg-[#0e1013] px-3 py-2 text-sm text-white"
+                      />
+                    </label>
+                    <label className="block text-sm font-medium text-white/85">
+                      Depth Y (cm) *
+                      <input
+                        required
+                        type="number"
+                        min="0.1"
+                        max={MAX_MODEL_DIMENSION_CM}
+                        step="0.1"
+                        value={form.dimensionY}
+                        onChange={(e) => setForm({ ...form, dimensionY: e.target.value })}
+                        placeholder="Max 25 cm"
+                        className="mt-1.5 w-full rounded-md border border-white/20 bg-[#0e1013] px-3 py-2 text-sm text-white"
+                      />
+                    </label>
+                    <label className="block text-sm font-medium text-white/85">
+                      Height Z (cm) *
+                      <input
+                        required
+                        type="number"
+                        min="0.1"
+                        max={MAX_MODEL_DIMENSION_CM}
+                        step="0.1"
+                        value={form.dimensionZ}
+                        onChange={(e) => setForm({ ...form, dimensionZ: e.target.value })}
+                        placeholder="Max 25 cm"
+                        className="mt-1.5 w-full rounded-md border border-white/20 bg-[#0e1013] px-3 py-2 text-sm text-white"
+                      />
+                    </label>
+                  </div>
                 ) : null}
 
                 <label className="block text-sm font-medium text-white/85">
