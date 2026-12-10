@@ -66,10 +66,13 @@ test("frontend navbar, /orders page, and /orders/track page are properly wired",
   assert.ok(ordersPage.includes("Browse Models on MakerWorld"));
   assert.ok(ordersPage.includes("Paste your MakerWorld model link here"));
   assert.ok(ordersPage.indexOf("Browse Models on MakerWorld") > ordersPage.indexOf("Submit an Order"));
-  assert.ok(ordersPage.includes("3D Printing starting at ₹50"));
-  assert.ok(!ordersPage.includes("1.40"));
-  assert.ok(!ordersPage.includes("₹15"));
-  assert.ok(!ordersPage.includes("₹30"));
+  assert.ok(ordersPage.includes("3D Printing Rate Card"));
+  assert.ok(ordersPage.includes("₹50"));
+  assert.ok(ordersPage.includes("₹1.40 per gram"));
+  assert.ok(ordersPage.includes("₹0.30 per minute"));
+  assert.ok(ordersPage.includes("₹30"));
+  assert.ok(ordersPage.includes("nearest ₹10"));
+  assert.ok(ordersPage.includes("₹{ENGRAVING_UNIT_PRICE} fixed"));
   assert.ok(ordersPage.includes("/api/fabrication-orders"));
   assert.ok(ordersPage.includes("/api/fabrication-orders/upload-sign"));
   assert.ok(!ordersPage.includes("competitionName"));

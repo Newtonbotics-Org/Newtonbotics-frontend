@@ -608,13 +608,21 @@ export default function OrdersPage() {
           <div className="rounded-lg border border-white/10 bg-[#15181d] p-6">
             <div className="mb-3 flex items-center gap-2 text-[#ff8076]">
               <Printer className="h-5 w-5" aria-hidden="true" />
-              <h2 className="font-space-grotesk text-xl font-semibold text-white">3D Printing</h2>
+              <h2 className="font-space-grotesk text-xl font-semibold text-white">3D Printing Rate Card</h2>
             </div>
-            <p className="text-base font-semibold text-white">
-              3D Printing starting at ₹50
+            <ul className="space-y-1.5 text-sm text-white/80">
+              <li className="flex justify-between gap-4"><span>Starting price</span><strong className="text-white">₹50</strong></li>
+              <li className="flex justify-between gap-4"><span>Weight</span><strong className="text-white">₹1.40 per gram</strong></li>
+              <li className="flex justify-between gap-4"><span>First 60 minutes</span><strong className="text-white">Free</strong></li>
+              <li className="flex justify-between gap-4"><span>Additional print time</span><strong className="text-white">₹0.30 per minute</strong></li>
+              <li className="flex justify-between gap-4"><span>Single colour</span><strong className="text-white">Free</strong></li>
+              <li className="flex justify-between gap-4"><span>Each extra colour</span><strong className="text-white">₹30</strong></li>
+            </ul>
+            <p className="mt-3 rounded border border-white/10 bg-black/25 p-2.5 text-xs text-white/70">
+              Rounding rule: The complete exact total is rounded to the nearest ₹10 (remainder below ₹5 rounds down; ₹5 or above rounds up).
             </p>
-            <p className="mt-3 text-xs text-white/60">
-              Submit your model link, dimensions, and preferred colours. Final quotation is confirmed by our lab team after reviewing your model.
+            <p className="mt-2 text-xs text-white/55">
+              Final quotation is confirmed by our lab team after reviewing your model.
             </p>
           </div>
 
@@ -624,7 +632,10 @@ export default function OrdersPage() {
               <h2 className="font-space-grotesk text-xl font-semibold text-white">Laser Engraving Rate Card</h2>
             </div>
             <ul className="space-y-2 text-sm text-white/75">
-              <li>Rate per engraved item: <strong>₹{ENGRAVING_UNIT_PRICE}</strong></li>
+              <li className="flex justify-between gap-4">
+                <span>Engraving (separate service)</span>
+                <strong className="text-white">₹{ENGRAVING_UNIT_PRICE} fixed</strong>
+              </li>
               <li>Upload one or more design images (PNG, JPG, WEBP, GIF, or SVG, up to 10 MB each) and set the quantity for each image.</li>
             </ul>
             <p className="mt-3 text-xs text-white/50">
