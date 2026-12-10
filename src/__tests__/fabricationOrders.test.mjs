@@ -19,6 +19,12 @@ import {
   normalizeEngravingQuantity,
   validateEngravingFile,
 } from "../lib/engravingOrder.mjs";
+import {
+  DEFAULT_SIZING_LABEL,
+  SIZING_MODES,
+  build3DPrintingOrderPayload,
+  validate3DPrintingSizing,
+} from "../lib/fabricationOrderSizing.mjs";
 
 test("fabrication proxy forwards order submission and tracking, and handles non-JSON/network errors", async () => {
   const created = await forwardFabricationBackend({
@@ -66,13 +72,45 @@ test("frontend navbar, /orders page, and /orders/track page are properly wired",
   assert.ok(ordersPage.includes("Browse Models on MakerWorld"));
   assert.ok(ordersPage.includes("Paste your MakerWorld model link here"));
   assert.ok(ordersPage.indexOf("Browse Models on MakerWorld") > ordersPage.indexOf("Submit an Order"));
-  assert.ok(ordersPage.includes("3D Printing Rate Card"));
-  assert.ok(ordersPage.includes("₹50"));
-  assert.ok(ordersPage.includes("₹1.40 per gram"));
-  assert.ok(ordersPage.includes("₹0.30 per minute"));
-  assert.ok(ordersPage.includes("₹30"));
-  assert.ok(ordersPage.includes("nearest ₹10"));
-  assert.ok(ordersPage.includes("₹{ENGRAVING_UNIT_PRICE} fixed"));
+  assert.ok(!ordersPage.includes("3D Printing Rate Card"));
+  assert.ok(!ordersPage.includes("Laser Engraving Rate Card"));
+  assert.ok(!ordersPage.includes("₹1.40 per gram"));
+  assert.ok(!ordersPage.includes("₹0.30 per minute"));
+  assert.ok(!ordersPage.includes("nearest ₹10"));
+  assert.ok(ordersPage.includes("sizingMode: SIZING_MODES.DEFAULT"));
+  assert.ok(ordersPage.includes("DEFAULT_SIZING_LABEL"));
+
+  const ordersApiRoute = readFileSync(resolve(process.cwd(), "src/app/api/fabrication-orders/route.js"), "utf8");
+  assert.ok(!ordersApiRoute.includes("/fabrication-orders/rate-card"));
+
+  assert.equal(DEFAULT_SIZING_LABEL, "Default (Original Model Size)");
+  assert.equal(validate3DPrintingSizing({ sizingMode: SIZING_MODES.DEFAULT, modelHeightCm: "" }).valid, true);
+  assert.equal(validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelHeightCm: "" }).valid, false);
+  assert.equal(validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelHeightCm: "15.5" }).modelHeightCm, 15.5);
+
+  const defaultPayload = build3DPrintingOrderPayload({
+    customerName: "Test",
+    customerPhone: "+91 9876543210",
+    customerEmail: "test@example.com",
+    modelName: "Bracket",
+    modelUrl: "https://makerworld.com/en/models/1",
+    sizingMode: SIZING_MODES.DEFAULT,
+    modelHeightCm: "99",
+  });
+  assert.equal(defaultPayload.sizingMode, "default");
+  assert.equal(defaultPayload.modelHeightCm, undefined);
+
+  const customPayload = build3DPrintingOrderPayload({
+    customerName: "Test",
+    customerPhone: "+91 9876543210",
+    customerEmail: "test@example.com",
+    modelName: "Bracket",
+    modelUrl: "https://makerworld.com/en/models/1",
+    sizingMode: SIZING_MODES.CUSTOM,
+    modelHeightCm: "12.5",
+  });
+  assert.equal(customPayload.sizingMode, "custom");
+  assert.equal(customPayload.modelHeightCm, 12.5);
   assert.ok(ordersPage.includes("/api/fabrication-orders"));
   assert.ok(ordersPage.includes("/api/fabrication-orders/upload-sign"));
   assert.ok(!ordersPage.includes("competitionName"));
