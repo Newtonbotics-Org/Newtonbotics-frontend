@@ -21,12 +21,13 @@ import {
 } from "../lib/engravingOrder.mjs";
 import {
   DEFAULT_SIZING_LABEL,
-  MAX_MODEL_DIMENSION_CM,
-  MAX_MODEL_DIMENSION_MM,
+  MAX_MODEL_HEIGHT_CM,
+  MAX_MODEL_HEIGHT_MM,
   SIZING_MODES,
   build3DPrintingOrderPayload,
+  calculateProportionalDimensions,
   validate3DPrintingSizing,
-  validateModelDimensions,
+  validateModelHeight,
 } from "../lib/fabricationOrderSizing.mjs";
 
 test("fabrication proxy forwards order submission and tracking, and handles non-JSON/network errors", async () => {
@@ -115,30 +116,42 @@ test("frontend navbar, /orders page, and /orders/track page are properly wired",
   assert.equal(customPayload.sizingMode, "custom");
   assert.equal(customPayload.modelHeightCm, 12.5);
 
-  // 25 cm (250 mm) max X/Y/Z dimension enforcement across both default and custom modes
-  assert.equal(MAX_MODEL_DIMENSION_CM, 25);
-  assert.equal(MAX_MODEL_DIMENSION_MM, 250);
-  assert.equal(validateModelDimensions({ x: 25, y: 25, z: 25, unit: "cm" }).valid, true);
-  assert.equal(validateModelDimensions({ x: 250, y: 250, z: 250, unit: "mm" }).valid, true);
-  assert.equal(validateModelDimensions({ x: 25.1, y: 10, z: 10, unit: "cm" }).valid, false);
-  assert.equal(validateModelDimensions({ x: 10, y: 26, z: 10, unit: "cm" }).valid, false);
-  assert.equal(validateModelDimensions({ x: 10, y: 10, z: 251, unit: "mm" }).valid, false);
+  // 25 cm (250 mm) max height-only enforcement across both default and custom modes + proportional scaling
+  assert.equal(MAX_MODEL_HEIGHT_CM, 25);
+  assert.equal(MAX_MODEL_HEIGHT_MM, 250);
+  assert.ok(!ordersPage.includes("Width X"));
+  assert.ok(!ordersPage.includes("Depth Y"));
+  assert.equal(validateModelHeight({ height: 25, unit: "cm" }).valid, true);
+  assert.equal(validateModelHeight({ height: 250, unit: "mm" }).valid, true);
+  assert.equal(validateModelHeight({ height: 25.1, unit: "cm" }).valid, false);
+  assert.equal(validateModelHeight({ height: 251, unit: "mm" }).valid, false);
 
   assert.equal(
-    validate3DPrintingSizing({ sizingMode: SIZING_MODES.DEFAULT, originalDimensionsMm: { x: 250, y: 240, z: 200 } }).valid,
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.DEFAULT, originalHeightMm: 250 }).valid,
     true
   );
   assert.equal(
-    validate3DPrintingSizing({ sizingMode: SIZING_MODES.DEFAULT, originalDimensionsMm: { x: 251, y: 100, z: 100 } }).valid,
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.DEFAULT, originalHeightMm: 251 }).valid,
     false
   );
   assert.equal(
-    validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelDimensionsCm: { x: 20, y: 26, z: 15 } }).valid,
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelHeightCm: 25.1 }).valid,
     false
   );
   assert.equal(
-    validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelDimensionsCm: { x: 20, y: 25, z: 15 } }).valid,
+    validate3DPrintingSizing({ sizingMode: SIZING_MODES.CUSTOM, modelHeightCm: 25 }).valid,
     true
+  );
+
+  // Proportional width/depth calculation when resizing based on height
+  assert.deepEqual(
+    calculateProportionalDimensions({
+      originalWidthMm: 100,
+      originalDepthMm: 50,
+      originalHeightMm: 200,
+      targetHeightCm: 10,
+    }),
+    { scale: 0.5, widthCm: 5, depthCm: 2.5, heightCm: 10 }
   );
   assert.ok(ordersPage.includes("/api/fabrication-orders"));
   assert.ok(ordersPage.includes("/api/fabrication-orders/upload-sign"));
