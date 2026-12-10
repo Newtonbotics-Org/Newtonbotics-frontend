@@ -21,6 +21,13 @@ import {
   normalizeEngravingQuantity,
   validateEngravingFile,
 } from "@/lib/engravingOrder.mjs";
+import {
+  CUSTOM_SIZING_LABEL,
+  DEFAULT_SIZING_LABEL,
+  SIZING_MODES,
+  build3DPrintingOrderPayload,
+  validate3DPrintingSizing,
+} from "@/lib/fabricationOrderSizing.mjs";
 
 const AVAILABLE_COLOURS = ["Black", "White", "Red", "Blue", "Green", "Yellow", "Orange", "Grey", "Silver", "Transparent"];
 
@@ -31,6 +38,7 @@ const INITIAL_FORM = {
   serviceType: "3d_printing",
   modelName: "",
   modelUrl: "",
+  sizingMode: SIZING_MODES.DEFAULT,
   modelHeightCm: "",
   colourCount: 1,
   selectedColours: ["Black"],
@@ -212,6 +220,17 @@ export default function OrdersPage() {
       return;
     }
 
+    if (form.serviceType === "3d_printing") {
+      const sizingCheck = validate3DPrintingSizing({
+        sizingMode: form.sizingMode,
+        modelHeightCm: form.modelHeightCm,
+      });
+      if (!sizingCheck.valid) {
+        setError(sizingCheck.error);
+        return;
+      }
+    }
+
     if (form.serviceType === "laser_engraving" && engravingImages.length === 0) {
       setError("Please upload at least one image for laser engraving.");
       return;
@@ -236,19 +255,7 @@ export default function OrdersPage() {
               modelNotes: form.modelNotes.trim(),
               additionalInstructions: form.additionalInstructions.trim(),
             }
-          : {
-              customerName: form.customerName.trim(),
-              customerPhone: form.customerPhone.trim(),
-              customerEmail: form.customerEmail.trim(),
-              serviceType: "3d_printing",
-              modelName: form.modelName.trim(),
-              modelUrl: form.modelUrl.trim(),
-              modelHeightCm: form.modelHeightCm ? Number(form.modelHeightCm) : undefined,
-              colourCount: Number(form.colourCount || 1),
-              selectedColours: form.selectedColours,
-              modelNotes: form.modelNotes.trim(),
-              additionalInstructions: form.additionalInstructions.trim(),
-            };
+          : build3DPrintingOrderPayload(form);
 
       const response = await fetch("/api/fabrication-orders", {
         method: "POST",
@@ -604,46 +611,6 @@ export default function OrdersPage() {
           </div>
         </header>
 
-        <section className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-lg border border-white/10 bg-[#15181d] p-6">
-            <div className="mb-3 flex items-center gap-2 text-[#ff8076]">
-              <Printer className="h-5 w-5" aria-hidden="true" />
-              <h2 className="font-space-grotesk text-xl font-semibold text-white">3D Printing Rate Card</h2>
-            </div>
-            <ul className="space-y-1.5 text-sm text-white/80">
-              <li className="flex justify-between gap-4"><span>Starting price</span><strong className="text-white">₹50</strong></li>
-              <li className="flex justify-between gap-4"><span>Weight</span><strong className="text-white">₹1.40 per gram</strong></li>
-              <li className="flex justify-between gap-4"><span>First 60 minutes</span><strong className="text-white">Free</strong></li>
-              <li className="flex justify-between gap-4"><span>Additional print time</span><strong className="text-white">₹0.30 per minute</strong></li>
-              <li className="flex justify-between gap-4"><span>Single colour</span><strong className="text-white">Free</strong></li>
-              <li className="flex justify-between gap-4"><span>Each extra colour</span><strong className="text-white">₹30</strong></li>
-            </ul>
-            <p className="mt-3 rounded border border-white/10 bg-black/25 p-2.5 text-xs text-white/70">
-              Rounding rule: The complete exact total is rounded to the nearest ₹10 (remainder below ₹5 rounds down; ₹5 or above rounds up).
-            </p>
-            <p className="mt-2 text-xs text-white/55">
-              Final quotation is confirmed by our lab team after reviewing your model.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-white/10 bg-[#15181d] p-6">
-            <div className="mb-3 flex items-center gap-2 text-[#ff8076]">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-              <h2 className="font-space-grotesk text-xl font-semibold text-white">Laser Engraving Rate Card</h2>
-            </div>
-            <ul className="space-y-2 text-sm text-white/75">
-              <li className="flex justify-between gap-4">
-                <span>Engraving (separate service)</span>
-                <strong className="text-white">₹{ENGRAVING_UNIT_PRICE} fixed</strong>
-              </li>
-              <li>Upload one or more design images (PNG, JPG, WEBP, GIF, or SVG, up to 10 MB each) and set the quantity for each image.</li>
-            </ul>
-            <p className="mt-3 text-xs text-white/50">
-              Production begins only after quotation approval and payment confirmation.
-            </p>
-          </div>
-        </section>
-
         {confirmation ? (
           <section role="status" className="space-y-4 rounded-lg border border-emerald-400/30 bg-emerald-950/30 p-6">
             <div className="flex items-center gap-2 text-emerald-300">
@@ -768,20 +735,56 @@ export default function OrdersPage() {
                   />
                 </div>
 
-                <label className="block text-sm font-medium text-white/85">
-                  Model height in cm *
-                  <input
-                    required
-                    type="number"
-                    min="0.1"
-                    max="500"
-                    step="0.1"
-                    value={form.modelHeightCm}
-                    onChange={(e) => setForm({ ...form, modelHeightCm: e.target.value })}
-                    placeholder="e.g., 12.5"
-                    className="mt-1.5 w-full rounded-md border border-white/20 bg-[#0e1013] px-3 py-2 text-sm text-white"
-                  />
-                </label>
+                <div className="md:col-span-2 space-y-3">
+                  <span className="block text-sm font-medium text-white/85">Model Size Option *</span>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, sizingMode: SIZING_MODES.DEFAULT, modelHeightCm: "" })}
+                      className={`rounded-md border p-3 text-left text-sm transition ${
+                        form.sizingMode === SIZING_MODES.DEFAULT
+                          ? "border-[#ff6257] bg-[#ff6257]/15 text-white"
+                          : "border-white/15 bg-[#0e1013] text-white/75 hover:border-white/30"
+                      }`}
+                    >
+                      <div className="font-semibold">{DEFAULT_SIZING_LABEL}</div>
+                      <p className="mt-1 text-xs text-white/60">
+                        Uses the uploaded model&apos;s original dimensions without scaling or resizing.
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, sizingMode: SIZING_MODES.CUSTOM })}
+                      className={`rounded-md border p-3 text-left text-sm transition ${
+                        form.sizingMode === SIZING_MODES.CUSTOM
+                          ? "border-[#ff6257] bg-[#ff6257]/15 text-white"
+                          : "border-white/15 bg-[#0e1013] text-white/75 hover:border-white/30"
+                      }`}
+                    >
+                      <div className="font-semibold">{CUSTOM_SIZING_LABEL}</div>
+                      <p className="mt-1 text-xs text-white/60">
+                        Specify a custom target height in centimetres to resize the model.
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
+                {form.sizingMode === SIZING_MODES.CUSTOM ? (
+                  <label className="block text-sm font-medium text-white/85">
+                    Custom model height in cm *
+                    <input
+                      required
+                      type="number"
+                      min="0.1"
+                      max="500"
+                      step="0.1"
+                      value={form.modelHeightCm}
+                      onChange={(e) => setForm({ ...form, modelHeightCm: e.target.value })}
+                      placeholder="e.g., 12.5"
+                      className="mt-1.5 w-full rounded-md border border-white/20 bg-[#0e1013] px-3 py-2 text-sm text-white"
+                    />
+                  </label>
+                ) : null}
 
                 <label className="block text-sm font-medium text-white/85">
                   Number of colours required

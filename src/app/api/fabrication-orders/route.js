@@ -4,8 +4,7 @@ import { forwardFabricationBackend } from "@/lib/fabricationProxy.mjs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const result = await forwardFabricationBackend({ path: "/fabrication-orders/rate-card" });
-  return NextResponse.json(result.body, { status: result.status });
+  return NextResponse.json({ success: false, message: "Public rate card is disabled" }, { status: 404 });
 }
 
 export async function POST(request) {
