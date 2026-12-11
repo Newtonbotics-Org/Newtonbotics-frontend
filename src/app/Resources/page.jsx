@@ -202,7 +202,36 @@ function ResourcesContent() {
         </div>
       </header>
 
-      <div className="nb-container flex flex-wrap items-start gap-12 pb-28 pt-12">
+      <div className="nb-container pt-10">
+        <section aria-label="Lab SOPs, Safety Rules, and Inventory Checkout Rules" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="nb-card p-5">
+            <h2 className="m-0 mb-2 font-display text-base font-semibold">Standard Operating Procedures (SOPs)</h2>
+            <ul className="m-0 list-disc space-y-1.5 pl-4 text-sm text-ink-muted">
+              <li>Inspect workbenches, soldering stations, and 3D printers before and after use.</li>
+              <li>Log equipment issues or calibration faults immediately to the Inventory Manager.</li>
+              <li>Return shared tools to their designated rack or cabinet after each session.</li>
+            </ul>
+          </div>
+          <div className="nb-card p-5">
+            <h2 className="m-0 mb-2 font-display text-base font-semibold">Safety Rules</h2>
+            <ul className="m-0 list-disc space-y-1.5 pl-4 text-sm text-ink-muted">
+              <li><strong>Lithium (LiPo):</strong> Charge only in LiPo-safe bags on fire-resistant surfaces; never leave unattended.</li>
+              <li><strong>High-voltage:</strong> Verify insulation, wear protective gear, and follow lockout procedures.</li>
+              <li><strong>Chemical:</strong> Use ventilation and PPE when handling resins, solvents, or adhesives.</li>
+            </ul>
+          </div>
+          <div className="nb-card p-5">
+            <h2 className="m-0 mb-2 font-display text-base font-semibold">Inventory Checkout Rules</h2>
+            <ul className="m-0 list-disc space-y-1.5 pl-4 text-sm text-ink-muted">
+              <li>No item may leave the lab without an approved checkout and issue log entry.</li>
+              <li>Expected return date is mandatory; request extensions before the due date.</li>
+              <li>Returns are verified and logged by the Inventory Manager; report damage/loss promptly.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <div className="nb-container flex flex-wrap items-start gap-12 pb-28 pt-10">
         <aside aria-label="Filters" className="flex min-w-0 flex-[1_1_220px] flex-col gap-7">
           <FilterGroup
             legend="Type"

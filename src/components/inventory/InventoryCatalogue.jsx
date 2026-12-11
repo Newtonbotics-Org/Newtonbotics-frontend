@@ -19,6 +19,7 @@ import {
   EmptyState,
   MONO_META,
   categoryCode,
+  safetyBadgeText,
   stockChip,
 } from "./InventoryUi";
 import styles from "./inventory.module.css";
@@ -86,9 +87,41 @@ function ItemTile({ item, category }) {
   );
 }
 
-function RowActions({ item, canEdit, canDelete, onEdit, onDelete }) {
+function memberStatusLabel(item, status) {
+  const cond = String(item?.condition || "").toLowerCase();
+  if (cond === "needs_repair" || cond === "damaged" || status.value === "maintenance") {
+    return "Under repair";
+  }
+  if (status.value === "out_of_stock" || String(item?.status || "").toLowerCase() === "checked_out") {
+    return "Issued";
+  }
+  return status.label;
+}
+
+function itemSafetyTags(item) {
+  const tags = Array.isArray(item?.safetyTags) ? item.safetyTags : [];
+  const merged = item?.safetyTag && item.safetyTag !== "none" ? [item.safetyTag, ...tags] : tags;
+  return Array.from(new Set(merged.map((t) => safetyBadgeText(t)).filter(Boolean)));
+}
+
+function RowActions({ item, canEdit, canDelete, onEdit, onDelete, onRequestItem }) {
+  const isUnavailable =
+    Number(item?.currentQuantity ?? 0) <= 0 ||
+    ["needs_repair", "damaged", "decommissioned"].includes(String(item?.condition || "").toLowerCase()) ||
+    ["maintenance", "retired"].includes(String(item?.status || "").toLowerCase());
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
+      {onRequestItem && (
+        <button
+          type="button"
+          className="nb-btn nb-btn-primary nb-btn-sm"
+          onClick={() => onRequestItem(item)}
+          disabled={isUnavailable}
+          title={isUnavailable ? "Item is currently unavailable for checkout" : `Request ${item.name}`}
+        >
+          Request item
+        </button>
+      )}
       {canEdit && (
         <button
           type="button"
@@ -139,6 +172,8 @@ function InventoryTable({ items, categoryMap, ...actions }) {
           {items.map((item) => {
             const category = categoryNameOf(item, categoryMap);
             const status = stockStatus(item);
+            const displayLabel = memberStatusLabel(item, status);
+            const safetyBadges = itemSafetyTags(item);
             return (
               <tr key={item._id}>
                 <td>
@@ -160,6 +195,15 @@ function InventoryTable({ items, categoryMap, ...actions }) {
                           {item.modelNumber}
                         </span>
                       )}
+                      {safetyBadges.length > 0 && (
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {safetyBadges.map((badge) => (
+                            <span key={badge} className="nb-chip nb-chip-amber text-[10px]">
+                              {badge}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                     </span>
                   </span>
                 </td>
@@ -174,8 +218,8 @@ function InventoryTable({ items, categoryMap, ...actions }) {
                   />
                 </td>
                 <td>
-                  <span className={`nb-chip ${stockChip(status.label)}`}>
-                    {status.label}
+                  <span className={`nb-chip ${stockChip(displayLabel)}`}>
+                    {displayLabel}
                   </span>
                 </td>
                 <td>
@@ -219,18 +263,30 @@ function EquipmentCard({
   canDelete,
   onEdit,
   onDelete,
+  onRequestItem,
 }) {
   const status = stockStatus(item);
+  const displayLabel = memberStatusLabel(item, status);
+  const safetyBadges = itemSafetyTags(item);
   return (
     <article className="nb-card nb-card-hover flex flex-col overflow-hidden">
       <EquipmentImage key={item.imageUrl || "empty"} item={item} />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={MONO_META}>{category}</span>
-          <span className={`nb-chip ${stockChip(status.label)}`}>
-            {status.label}
+          <span className={`nb-chip ${stockChip(displayLabel)}`}>
+            {displayLabel}
           </span>
         </div>
+        {safetyBadges.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {safetyBadges.map((badge) => (
+              <span key={badge} className="nb-chip nb-chip-amber text-[11px]">
+                {badge}
+              </span>
+            ))}
+          </div>
+        )}
         <h3 className="m-0 font-display text-lg font-semibold tracking-[-0.01em]">
           <Link
             href={`/Inventory/${encodeURIComponent(item._id)}`}
@@ -262,6 +318,7 @@ function EquipmentCard({
           canDelete={canDelete}
           onEdit={onEdit}
           onDelete={onDelete}
+          onRequestItem={onRequestItem}
         />
       </div>
     </article>
@@ -423,12 +480,16 @@ export default function InventoryCatalogue({
   onSkip,
   viewMode,
   onViewMode,
+  location = "",
+  onLocation,
+  locationOptions = [],
   canEdit,
   canDelete,
   canManageCategories,
   onCreate,
   onEdit,
   onDelete,
+  onRequestItem,
   onManageCategories,
 }) {
   const categoryMap = new Map(
@@ -445,16 +506,17 @@ export default function InventoryCatalogue({
     result.get(key).items.push(item);
     return result;
   }, new Map());
-  const filtered = Boolean(search || categoryId || status);
+  const filtered = Boolean(search || categoryId || status || location);
   const reset = () => {
     onSearch("");
     onCategory("");
     onStatus("");
+    if (onLocation) onLocation("");
   };
   const attention = items.filter((item) =>
     ["warning", "danger"].includes(stockStatus(item).tone),
   ).length;
-  const actions = { canEdit, canDelete, onEdit, onDelete };
+  const actions = { canEdit, canDelete, onEdit, onDelete, onRequestItem };
 
   return (
     <section aria-labelledby="lab-title" className="flex flex-col gap-6">
@@ -587,6 +649,26 @@ export default function InventoryCatalogue({
                 </option>
               ))}
             </select>
+            {onLocation && locationOptions.length > 0 && (
+              <>
+                <label htmlFor="inventory-location" className="nb-sr-only">
+                  Storage location filter
+                </label>
+                <select
+                  id="inventory-location"
+                  value={location}
+                  onChange={(e) => onLocation(e.target.value)}
+                  className="nb-input h-11 min-w-0 flex-[1_1_170px] truncate pr-8 text-sm"
+                >
+                  <option value="">All locations</option>
+                  {locationOptions.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             <div
               role="group"
               aria-label="Display mode"

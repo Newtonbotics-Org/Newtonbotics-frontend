@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import CloudinaryUploader from "../../components/CloudinaryUploader";
 import { API_BASE_URL } from "@/lib/api";
 import authService from "@/lib/auth";
+import inventoryService from "@/lib/inventory";
 
 const ProjectRequestPage = () => {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -29,6 +30,7 @@ const ProjectRequestPage = () => {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [users, setUsers] = useState([]);
   const [memberSearch, setMemberSearch] = useState("");
+  const [labEquipment, setLabEquipment] = useState([]);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -56,6 +58,7 @@ const ProjectRequestPage = () => {
     requiredResources: [""],
     teamMembers: [],
     resources: [],
+    bomItems: [],
     document: null // Cloudinary document URL and metadata
   });
 
@@ -71,6 +74,10 @@ const ProjectRequestPage = () => {
     if (isAuthenticated && !authLoading) {
       fetchMyRequests();
       fetchUsers();
+      inventoryService
+        .listEquipment({ limit: 100 })
+        .then((data) => setLabEquipment(Array.isArray(data?.items) ? data.items : []))
+        .catch(() => setLabEquipment([]));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, authLoading]);
@@ -246,6 +253,14 @@ const ProjectRequestPage = () => {
       })).filter(member => member.userId && member.userId !== requesterId)
         .filter((member, index, list) => list.findIndex(item => item.userId === member.userId) === index),
       resources: request.resources || [],
+      bomItems: Array.isArray(request.bomItems)
+        ? request.bomItems.map((b) => ({
+            equipmentId: b.equipmentId?._id || b.equipmentId || "",
+            itemName: b.itemName || b.equipmentId?.name || "",
+            quantity: b.quantity || 1,
+            notes: b.notes || "",
+          }))
+        : [],
       document: documentData
     });
     setEditingRequest(request);
@@ -280,6 +295,7 @@ const ProjectRequestPage = () => {
       requiredResources: [""],
       teamMembers: [],
       resources: [],
+      bomItems: [],
       document: null
     });
     setShowForm(false);
@@ -503,7 +519,14 @@ const ProjectRequestPage = () => {
         objectives: formData.objectives.filter(obj => obj.trim() !== ""),
         expectedOutcomes: formData.expectedOutcomes.filter(out => out.trim() !== ""),
         requiredResources: formData.requiredResources.filter(res => res.trim() !== ""),
-        resources: formData.resources.filter(res => res.description.trim() !== "")
+        resources: formData.resources.filter(res => res.description.trim() !== ""),
+        bomItems: (formData.bomItems || [])
+          .filter((b) => b.equipmentId && Number(b.quantity) > 0)
+          .map((b) => ({
+            equipmentId: b.equipmentId,
+            quantity: Number(b.quantity),
+            ...(b.notes?.trim() ? { notes: b.notes.trim() } : {}),
+          }))
       };
       cleanedData.teamMembers = formData.teamMembers
         .filter((member, index, list) => member.userId && member.userId !== requesterId &&
@@ -634,6 +657,7 @@ const ProjectRequestPage = () => {
           requiredResources: [""],
           teamMembers: [],
           resources: [],
+          bomItems: [],
           document: null
         });
         setEditingRequest(null);
@@ -1390,6 +1414,101 @@ const ProjectRequestPage = () => {
 
                 {/* Required Resources Section */}
                 <section id="pr-sec-resources" className="flex scroll-mt-24 flex-col gap-8 border-t border-line-soft pt-8">
+                  {/* Bill of Materials from Lab Inventory */}
+                  <div className="flex flex-col gap-4">
+                    {sectionTitle('04', 'Bill of Materials (BoM)', 'select from lab inventory')}
+                    <p className="m-0 text-sm text-ink-muted">
+                      Select components from General Lab inventory. Items with insufficient available stock are flagged as <strong className="text-ink">Needs procurement</strong>.
+                    </p>
+                    {(formData.bomItems || []).map((bom, idx) => {
+                      const matched = labEquipment.find((eq) => eq._id === bom.equipmentId);
+                      const available = Number(matched?.currentQuantity ?? 0);
+                      const requestedQty = Number(bom.quantity || 0);
+                      const needsProcurement = Boolean(matched && requestedQty > available);
+                      return (
+                        <div key={idx} className="rounded-lg border border-line bg-paper p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
+                              BoM Item {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {matched && (
+                                <span className={`nb-chip ${needsProcurement ? 'nb-chip-amber' : 'nb-chip-green'}`}>
+                                  {needsProcurement
+                                    ? `Needs procurement (Available: ${available})`
+                                    : `In stock (${available} available)`}
+                                </span>
+                              )}
+                              {removeRowButton(`Remove BoM item ${idx + 1}`, () =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  bomItems: (prev.bomItems || []).filter((_, i) => i !== idx),
+                                }))
+                              )}
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <div className="sm:col-span-2">
+                              <label htmlFor={`bom-eq-${idx}`} className="nb-label mb-1 block">
+                                Lab Inventory Component
+                              </label>
+                              <select
+                                id={`bom-eq-${idx}`}
+                                className="nb-input"
+                                value={bom.equipmentId || ""}
+                                onChange={(e) => {
+                                  const nextId = e.target.value;
+                                  const nextItem = labEquipment.find((eq) => eq._id === nextId);
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    bomItems: (prev.bomItems || []).map((row, i) =>
+                                      i === idx
+                                        ? { ...row, equipmentId: nextId, itemName: nextItem?.name || "" }
+                                        : row
+                                    ),
+                                  }));
+                                }}
+                              >
+                                <option value="">Select component from lab inventory…</option>
+                                {labEquipment.map((eq) => (
+                                  <option key={eq._id} value={eq._id}>
+                                    {eq.name} (Available: {eq.currentQuantity ?? 0})
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label htmlFor={`bom-qty-${idx}`} className="nb-label mb-1 block">
+                                Quantity
+                              </label>
+                              <input
+                                id={`bom-qty-${idx}`}
+                                type="number"
+                                min={1}
+                                className="nb-input"
+                                value={bom.quantity || 1}
+                                onChange={(e) =>
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    bomItems: (prev.bomItems || []).map((row, i) =>
+                                      i === idx ? { ...row, quantity: Number(e.target.value) || 1 } : row
+                                    ),
+                                  }))
+                                }
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {addRowButton('Add BoM component', () =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        bomItems: [...(prev.bomItems || []), { equipmentId: "", itemName: "", quantity: 1, notes: "" }],
+                      }))
+                    )}
+                  </div>
+
                   <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
                     <legend className="mb-4 p-0">{sectionTitle('05', 'Required resources')}</legend>
                     {formData.requiredResources.map((resource, index) => (
