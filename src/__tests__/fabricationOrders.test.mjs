@@ -335,12 +335,37 @@ test("Indian mobile and email validation accept valid formats, normalize, and re
     assert.equal(res.valid, false, `Expected invalid phone: ${badPhone}`);
   }
 
-  const goodEmail = validateAndNormalizeEmail("  Alice.Smith+doom@Rishihood.Edu.In  ");
+  const goodEmail = validateAndNormalizeEmail("  Alice.Smith+doom@Gmail.Com  ");
   assert.equal(goodEmail.valid, true);
-  assert.equal(goodEmail.value, "alice.smith+doom@rishihood.edu.in");
+  assert.equal(goodEmail.value, "alice.smith+doom@gmail.com");
+
+  for (const collegeEmail of [
+    "student@rishihood.edu.in",
+    "Student@RISHIHOOD.EDU.IN",
+    "alice@mail.rishihood.edu.in",
+    "bob@cs.dept.Rishihood.Edu.In",
+  ]) {
+    const res = validateAndNormalizeEmail(collegeEmail);
+    assert.equal(res.valid, false, `Expected rejected college email: ${collegeEmail}`);
+    assert.equal(
+      res.error,
+      "Please use your personal email address instead of your Rishihood college email."
+    );
+  }
 
   for (const badEmail of ["", "not-an-email", "a..b@example.com", "user@localhost", "user@-bad.com"]) {
     const res = validateAndNormalizeEmail(badEmail);
     assert.equal(res.valid, false, `Expected invalid email: ${badEmail}`);
   }
+
+  const ordersPageSource = readFileSync(
+    resolve(process.cwd(), "src/app/orders/page.jsx"),
+    "utf8"
+  );
+  assert.match(ordersPageSource, /Personal Email Address \*/);
+  assert.ok(
+    ordersPageSource.includes(
+      "Please enter your personal email address. College email addresses ending in rishihood.edu.in are not supported because our email notifications may not reach them."
+    )
+  );
 });
