@@ -6,6 +6,7 @@ import { ArrowRight, Mail, MailOpen, Plus } from "lucide-react";
 import ProtectedRoute from "../../components/ProtectedRoute";
 import { useAuth } from "../../contexts/AuthContext";
 import { ActivityDashboardSkeleton } from "@/components/PageSkeletons";
+import MemberActivityTabs from "@/components/activity/MemberActivityTabs";
 import { dateParts, formatDate, titleCase } from "@/lib/labUi";
 
 const STATUS_CHIP = {
@@ -179,6 +180,8 @@ export default function MyActivityPage() {
                   note={`${dashboard?.communications?.sentCount || 0} sent${unread ? ` · ${unread} unread` : ""}`}
                 />
               </div>
+
+              <MemberActivityTabs projectRequests={projectRequests} />
 
               <div className="flex flex-wrap items-start gap-6">
                 <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-6">

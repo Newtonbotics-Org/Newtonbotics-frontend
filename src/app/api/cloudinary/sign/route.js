@@ -8,6 +8,7 @@ const MAX_CLOCK_SKEW_SECONDS = 5 * 60;
 const UPLOAD_POLICIES = {
 	'newtonbotics/profile': { resourceTypes: ['image'], authorization: 'member' },
 	'newtonbotics/project-documents': { resourceTypes: ['raw'], authorization: 'member' },
+	'newtonbotics/reimbursements': { resourceTypes: ['image', 'raw'], authorization: 'member' },
 	'newtonbotics/inventory': { resourceTypes: ['image'], authorization: 'admin' },
 	'newtonbotics/gallery': { resourceTypes: ['image', 'video'], authorization: 'media' },
 	'newtonbotics/media': { resourceTypes: ['image', 'video', 'raw'], authorization: 'media' },

@@ -42,10 +42,10 @@ async function authenticatedInventoryRequest(url, options, fallbackMessage) {
 
 export const inventoryService = {
   // GET /api/inventory/equipment
-  async listEquipment({ categoryId, status, q, limit = 20, skip = 0 } = {}) {
+  async listEquipment({ categoryId, status, location, safetyTag, q, limit = 20, skip = 0 } = {}) {
     try {
       requireApiUrl();
-      const query = toQuery({ categoryId, status, q, limit, skip });
+      const query = toQuery({ categoryId, status, location, safetyTag, q, limit, skip });
       const res = await apiRequest(`${API_BASE_URL}/inventory/equipment${query}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
       const data = await safeParseJson(res);
@@ -500,6 +500,62 @@ export const inventoryService = {
     );
     if (!data?.request?._id) throw new Error('The component request response is incomplete.');
     return data.request;
+  },
+
+  async getLocationsAndSafetyRules() {
+    requireApiUrl();
+    const res = await apiRequest(`${API_BASE_URL}/inventory/locations`, { cache: 'no-store' });
+    const data = await safeParseJson(res);
+    if (!res.ok || data?.success === false) {
+      throw new Error(data?.error?.message || data?.message || 'Failed to load locations');
+    }
+    return data?.data || { locations: [], safetyRules: {} };
+  },
+
+  async requestEquipment(id, { quantity, expectedReturnDate, projectId, projectName, reason, safetyAcknowledged } = {}) {
+    requireApiUrl();
+    const data = await authenticatedInventoryRequest(
+      `${API_BASE_URL}/inventory/equipment/${encodeURIComponent(id)}/request`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          quantity,
+          expectedReturnDate,
+          ...(projectId ? { projectId } : {}),
+          ...(projectName ? { projectName } : {}),
+          ...(reason ? { reason } : {}),
+          safetyAcknowledged: Boolean(safetyAcknowledged),
+        }),
+      },
+      'Failed to submit item request'
+    );
+    return data?.checkout;
+  },
+
+  async requestCheckoutExtension(checkoutId, { requestedDueDate, requestedReturnDate, reason } = {}) {
+    requireApiUrl();
+    const data = await authenticatedInventoryRequest(
+      `${API_BASE_URL}/inventory/checkouts/${encodeURIComponent(checkoutId)}/extension`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ requestedDueDate: requestedDueDate || requestedReturnDate, reason }),
+      },
+      'Failed to submit extension request'
+    );
+    return data?.checkout;
+  },
+
+  async reportCheckoutDamageLoss(checkoutId, { type, reason, cause, incidentDate, recoveryAction } = {}) {
+    requireApiUrl();
+    const data = await authenticatedInventoryRequest(
+      `${API_BASE_URL}/inventory/checkouts/${encodeURIComponent(checkoutId)}/damage-loss`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ type, reason: reason || cause, incidentDate, recoveryAction }),
+      },
+      'Failed to report damage or loss'
+    );
+    return data?.checkout;
   },
 };
 

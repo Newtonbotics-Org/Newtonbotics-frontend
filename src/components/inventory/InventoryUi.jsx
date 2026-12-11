@@ -4,9 +4,19 @@ export const STOCK_CHIP = {
   Available: "nb-chip-green",
   "Low stock": "nb-chip-amber",
   "Out of stock": "nb-chip-blue",
+  Issued: "nb-chip-blue",
   Maintenance: "nb-chip-red",
+  "Under repair": "nb-chip-red",
   Retired: "nb-chip-outline",
 };
+
+export function safetyBadgeText(tag) {
+  const normalized = String(tag || "").toLowerCase();
+  if (normalized === "lithium") return "Lithium";
+  if (normalized === "high_voltage" || normalized === "high-voltage") return "High-voltage";
+  if (normalized === "chemical") return "Chemical";
+  return "";
+}
 
 export function stockChip(label) {
   return STOCK_CHIP[label] || "nb-chip-outline";

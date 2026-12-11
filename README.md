@@ -1,224 +1,72 @@
-# NewtonBotics Frontend
+# NewtonBotics Frontend (Member & Public Website)
 
-A modern, responsive frontend application for the NewtonBotics Robotics Lab, built with Next.js 15, React 18, and Tailwind CSS.
+The public and member-facing web application for the **NewtonBotics Robotics Lab** (`newtonbotics.in`), built with Next.js 15 (App Router), React 18, and Tailwind CSS.
 
-## 🚀 Features
+## Purpose
 
-### Core Application
-- **Modern UI/UX**: Beautiful, responsive design with smooth animations
-- **Robotics Lab Management**: Projects, workshops, events, and team management
-- **Interactive 3D Elements**: Spline.js integration for engaging user experience
-- **News & Updates**: Real-time news ticker and announcements
-- **Gallery System**: Media management and display
-- **Contact & Support**: Integrated contact forms and support system
+- **Public showcase**: Club overview, projects, events, workshops, achievements, team, media gallery, 3D printing/engraving orders, and contact pages.
+- **Member portal** (primarily read-only with self-service requests): Members can browse Lab inventory, submit checkout requests, track their own checkouts/projects/reimbursements under **My activity**, pitch projects with a Bill of Materials (BoM), and review lab SOPs and safety rules.
 
-### 🔐 Authentication System (NEW!)
-- **User Registration & Login**: Complete authentication flow with JWT tokens
-- **Role-based Access Control**: Student, Team Member, Mentor, Researcher, Community roles
-- **Password Management**: Secure password reset and change functionality
-- **Protected Routes**: Automatic route protection and redirects
-- **Profile Management**: User profile completion and settings
-- **Token Management**: Automatic refresh and secure storage
-- **Security Features**: Input validation, XSS protection, and secure practices
+## Navigation & Member Workflows
 
-## 🛠️ Technology Stack
+1. **Lab inventory (`/Inventory`)**
+   - Read-only catalogue showing item name, photo, category, description, fixed storage location, available quantity, status (`Available`, `Low stock`, `Issued`, `Under repair`), and safety badges (`Lithium`, `High-voltage`, `Chemical`).
+   - Internal fields (`unitValue`, Damaged/Lost records) are hidden from members.
+   - Filters for category, status, storage location, and search.
+   - **Request item**: Submits a pending checkout request (`POST /api/inventory/equipment/:id/request`) with quantity, project, mandatory expected return date, reason, and mandatory safety rule acknowledgement for safety-tagged items. Does not alter stock until issued by an Inventory Manager.
 
-- **Framework**: Next.js 15 (App Router)
-- **Frontend**: React 18 with TypeScript support
-- **Styling**: Tailwind CSS with custom animations
-- **Animations**: Framer Motion
-- **3D Graphics**: Spline.js, Three.js
-- **Icons**: Lucide React
-- **Authentication**: Custom JWT-based system
-- **State Management**: React Context API
+2. **My activity (`/my-activity`)**
+   - **Checkouts tab**: Displays only the logged-in member's checkouts (`Requested`, `Approved`, `Issued`, `Overdue`, `Returned`), highlights overdue items in red, and allows extension requests and damage/loss reports. Members cannot mark their own items as returned.
+   - **Projects tab**: Displays submitted project proposals and review statuses.
+   - **Reimbursements tab**: Includes the notice *"Keep the original bill until the request is closed."*, a new reimbursement form (project/event, amount, purchase date, description, mandatory Cloudinary bill upload), edit/withdraw while `Submitted`, and resubmit with rejection reason when `Rejected`.
 
-## 📁 Project Structure
+3. **Pitch a project (`/projectRequest`)**
+   - Includes a **Bill of Materials (BoM)** selector backed by Lab inventory, displaying live available stock and flagging insufficient quantities as **Needs procurement**.
 
-```
-NewtonBoticsFrontend/
-├── src/
-│   ├── app/                    # Next.js app router pages
-│   │   ├── auth/              # Authentication pages
-│   │   │   ├── page.jsx       # Login/Register
-│   │   │   ├── forgot/        # Forgot password
-│   │   │   └── reset/         # Reset password
-│   │   ├── DashBoard/         # Main dashboard
-│   │   ├── ProfileCompletion/ # User profile management
-│   │   └── components/        # Shared components
-│   ├── lib/                   # Utility libraries
-│   │   └── auth.js           # Authentication service
-│   ├── contexts/              # React contexts
-│   │   └── AuthContext.jsx   # Authentication context
-│   ├── components/            # Reusable components
-│   │   ├── ProtectedRoute.jsx # Route protection
-│   │   ├── LoadingSpinner.jsx # Loading states
-│   │   └── AuthErrorBoundary.jsx # Error handling
-│   └── hooks/                 # Custom hooks
-│       └── useAuthRedirect.js # Authentication redirects
-├── public/                    # Static assets
-├── components.json            # Component configuration
-└── tailwind.config.mjs       # Tailwind configuration
+4. **Resources (`/Resources`)**
+   - Provides lab Standard Operating Procedures (SOPs), safety rules (Lithium, High-voltage, Chemical), inventory checkout rules, and searchable shared lab resources.
+
+## Authentication & Role-Based Access
+
+- JWT bearer authentication via `src/lib/auth.js` and `AuthContext`.
+- Signed-in members only access their own checkouts, project proposals, and reimbursements; all authorization and ownership checks are enforced on the backend (`Newtonbotics-server`).
+- Cloudinary uploads are signed via `/api/cloudinary/sign` with folder-scoped policies (`newtonbotics/profile`, `newtonbotics/project-documents`, `newtonbotics/reimbursements`).
+
+## Environment Setup
+
+Create `.env.local` with:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3006/api
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
+NEXT_PUBLIC_CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
 
-## 🚀 Getting Started
+## Development, Testing & Build Commands
 
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd NewtonBoticsFrontend
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
-
-3. **Environment Setup**
-   Copy `.env.example` to `.env` and fill in your own values:
-   ```bash
-   cp .env.example .env
-   ```
-
-   Required:
-   ```
-   NEXT_PUBLIC_API_URL=http://localhost:3006/api
-   NEXT_PUBLIC_SITE_URL=https://www.newtonbotics.in
-   ```
-
-   Optional (maintainers only; leave empty in public clones):
-   ```
-   NEXT_PUBLIC_ADMIN_URL=
-   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
-   NEXT_PUBLIC_CLOUDINARY_API_KEY=
-   CLOUDINARY_API_SECRET=
-   ```
-
-   Never commit `.env`. Use your own Cloudinary cloud — do not put production secrets in this repo.
-
-4. **Run the development server**
 ```bash
+# Install dependencies
+npm install
+
+# Run development server
 npm run dev
-# or
-yarn dev
-   ```
 
-5. **Open your browser**
-   - Development: Navigate to [http://localhost:3000](http://localhost:3000)
-   - Production: Visit [https://newtonbotics.tech](https://newtonbotics.tech)
+# Run ESLint
+npm run lint
 
-## 🔐 Authentication Setup
+# Run unit tests
+node --test src/__tests__/*.test.mjs tests/*.test.mjs
 
-### Backend Requirements
-The authentication system requires a backend API with these endpoints:
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/auth/register` | POST | User registration |
-| `/api/auth/login` | POST | User login |
-| `/api/auth/logout` | POST | User logout |
-| `/api/auth/refresh` | POST | Token refresh |
-| `/api/auth/forgot-password` | POST | Request password reset |
-| `/api/auth/reset-password` | POST | Reset password |
-| `/api/auth/me` | GET | Get current user profile |
-| `/api/auth/me` | PUT | Update user profile |
-
-### Testing the Authentication System
-Visit `/auth-demo` to test the authentication functionality:
-- Demo login/register/logout
-- Role and permission testing
-- Protected route testing
-- Error handling demonstration
-
-## 🎨 Customization
-
-### Styling
-- **Colors**: Modify `tailwind.config.mjs` for brand colors
-- **Components**: Edit component files in `src/components/`
-- **Pages**: Customize page layouts in `src/app/`
-
-### Authentication
-- **Roles**: Modify role definitions in `src/contexts/AuthContext.jsx`
-- **Permissions**: Update permission system in the same file
-- **Validation**: Adjust validation rules in `src/lib/auth.js`
-
-## 📱 Responsive Design
-
-The application is fully responsive and optimized for:
-- **Desktop**: Full-featured experience with 3D elements
-- **Tablet**: Optimized layout for medium screens
-- **Mobile**: Touch-friendly interface with mobile-specific features
-
-## 🔒 Security Features
-
-- **JWT Token Management**: Secure token storage and refresh
-- **Input Validation**: Client and server-side validation
-- **XSS Protection**: Proper escaping and sanitization
-- **CORS Configuration**: Cross-origin request handling
-- **Rate Limiting**: Ready for backend implementation
-
-## 🧪 Testing
-
-### Manual Testing
-1. **Authentication Flow**: Test registration, login, logout
-2. **Route Protection**: Verify protected routes redirect properly
-3. **Role Access**: Test different user roles and permissions
-4. **Error Handling**: Test various error scenarios
-
-### Development Tools
-- **Browser DevTools**: Check Network tab for API calls
-- **Console Logs**: Authentication state and error logging
-- **Local Storage**: Token and user data inspection
-
-## 🚀 Deployment
-
-### Build for Production
-```bash
+# Production build
 npm run build
 npm start
 ```
 
-### Environment Variables for Production
-Set these in your host (for example Vercel), not in git:
-```
-NEXT_PUBLIC_API_URL=https://your-api-domain.com/api
-NEXT_PUBLIC_SITE_URL=https://www.newtonbotics.in
-NEXT_PUBLIC_ADMIN_URL=
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
-NEXT_PUBLIC_CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-```
+## Backend API Integration
 
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short: fork, branch from `main`, copy `.env.example` to `.env` with your own values, then open a pull request.
-
-## Support
-
-1. Check environment configuration (`.env.example`)
-2. Review the browser console and Network tab
-3. Search existing issues, then open a new one if needed.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-- **Next.js Team**: For the amazing framework
-- **Tailwind CSS**: For the utility-first CSS framework
-- **Framer Motion**: For smooth animations
-- **Spline**: For 3D graphics integration
-- **NewtonBotics Team**: For the robotics lab vision
-
----
-
-**Note**: This is a development version. For production use, implement additional security measures like 2FA, session management, and audit logging.
-
+The frontend communicates with `Newtonbotics-server` at `NEXT_PUBLIC_API_URL`:
+- `/api/auth/*` — login, token refresh, current user profile (`/auth/me`)
+- `/api/inventory/*` — equipment catalogue, `/inventory/locations`, `/inventory/equipment/:id/request`, `/inventory/checkouts/my`, `/inventory/checkouts/:id/extension`, `/inventory/checkouts/:id/damage-loss`
+- `/api/project-requests/*` — project proposals and BoM submission
+- `/api/reimbursements/*` — member reimbursement CRUD, withdrawal, and resubmission
