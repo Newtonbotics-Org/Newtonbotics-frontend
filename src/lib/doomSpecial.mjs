@@ -83,6 +83,14 @@ export function validateAndNormalizeEmail(raw) {
     return { valid: false, value: "", error: "Please enter a valid email address." };
   }
 
+  if (domain === "rishihood.edu.in" || domain.endsWith(".rishihood.edu.in")) {
+    return {
+      valid: false,
+      value: "",
+      error: "Please use your personal email address instead of your Rishihood college email.",
+    };
+  }
+
   return { valid: true, value: normalized, error: null };
 }
 

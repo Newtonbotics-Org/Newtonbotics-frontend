@@ -217,6 +217,12 @@ export default function OrdersPage() {
     if (submitting || uploadingCount > 0) return;
     setError("");
 
+    const emailCheck = validateAndNormalizeEmail(form.customerEmail);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error);
+      return;
+    }
+
     if (form.serviceType === "3d_printing" && !isValidHttpUrl(form.modelUrl)) {
       setError("Please enter a valid HTTP or HTTPS model URL.");
       return;
@@ -246,7 +252,7 @@ export default function OrdersPage() {
           ? {
               customerName: form.customerName.trim(),
               customerPhone: form.customerPhone.trim(),
-              customerEmail: form.customerEmail.trim(),
+              customerEmail: emailCheck.value,
               serviceType: "laser_engraving",
               modelName: form.modelName.trim(),
               engravingImages: engravingImages.map((img) => ({
@@ -257,7 +263,7 @@ export default function OrdersPage() {
               modelNotes: form.modelNotes.trim(),
               additionalInstructions: form.additionalInstructions.trim(),
             }
-          : build3DPrintingOrderPayload(form);
+          : { ...build3DPrintingOrderPayload(form), customerEmail: emailCheck.value };
 
       const response = await fetch("/api/fabrication-orders", {
         method: "POST",
@@ -466,7 +472,7 @@ export default function OrdersPage() {
               </label>
 
               <label className="block text-sm font-medium text-[#d5dfd9] sm:col-span-2">
-                Email Address *
+                Personal Email Address *
                 <input
                   required
                   type="email"
@@ -475,6 +481,14 @@ export default function OrdersPage() {
                   placeholder="you@example.com"
                   className="mt-1.5 w-full rounded-md border border-emerald-500/35 bg-[#040906] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/40"
                 />
+                <span className="mt-1 block text-xs font-normal text-[#95a69d]">
+                  Please enter your personal email address. College email addresses ending in rishihood.edu.in are not supported because our email notifications may not reach them.
+                </span>
+                {doomForm.customerEmail.trim() && !validateAndNormalizeEmail(doomForm.customerEmail).valid && (
+                  <span role="alert" className="mt-1 block text-xs font-medium text-red-300">
+                    {validateAndNormalizeEmail(doomForm.customerEmail).error}
+                  </span>
+                )}
               </label>
 
               <div className="sm:col-span-2 flex flex-col gap-4 rounded-lg border border-emerald-500/30 bg-black/35 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -674,14 +688,23 @@ export default function OrdersPage() {
             </label>
 
             <label className="block text-sm font-medium text-white/85">
-              Email address *
+              Personal Email Address *
               <input
                 required
                 type="email"
                 value={form.customerEmail}
                 onChange={(e) => setForm({ ...form, customerEmail: e.target.value })}
+                placeholder="you@example.com"
                 className="mt-1.5 w-full rounded-md border border-white/20 bg-[#0e1013] px-3 py-2 text-sm text-white"
               />
+              <span className="mt-1 block text-xs font-normal text-white/60">
+                Please enter your personal email address. College email addresses ending in rishihood.edu.in are not supported because our email notifications may not reach them.
+              </span>
+              {form.customerEmail.trim() && !validateAndNormalizeEmail(form.customerEmail).valid && (
+                <span role="alert" className="mt-1 block text-xs font-medium text-red-300">
+                  {validateAndNormalizeEmail(form.customerEmail).error}
+                </span>
+              )}
             </label>
 
             <label className="block text-sm font-medium text-white/85">
