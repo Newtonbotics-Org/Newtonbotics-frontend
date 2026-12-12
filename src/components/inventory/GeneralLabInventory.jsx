@@ -110,25 +110,21 @@ const GeneralLabInventory = () => {
     }
     let isMounted = true;
     const loadInitial = async () => {
-      try {
-        const meta = await inventoryService.getLocationsAndSafetyRules();
-        if (isMounted) {
-          setLocationOptions(Array.isArray(meta?.locations) ? meta.locations : []);
-          setSafetyRulesMap(meta?.safetyRules && typeof meta.safetyRules === "object" ? meta.safetyRules : {});
-        }
-      } catch {
-        // Non-fatal: location filter will remain empty if unavailable
+      const [metaResult, catsResult] = await Promise.allSettled([
+        inventoryService.getLocationsAndSafetyRules(),
+        inventoryService.listCategories(),
+      ]);
+      if (!isMounted) return;
+      if (metaResult.status === "fulfilled") {
+        const meta = metaResult.value;
+        setLocationOptions(Array.isArray(meta?.locations) ? meta.locations : []);
+        setSafetyRulesMap(meta?.safetyRules && typeof meta.safetyRules === "object" ? meta.safetyRules : {});
       }
-      try {
+      if (catsResult.status === "fulfilled") {
         setCategoryError("");
-        const [cats] = await Promise.all([
-          inventoryService.listCategories(),
-        ]);
-        if (!isMounted) return;
-        setCategories(cats);
-      } catch (e) {
-        if (!isMounted) return;
-        setCategoryError(e.message || "Failed to load categories");
+        setCategories(catsResult.value);
+      } else {
+        setCategoryError(catsResult.reason?.message || "Failed to load categories");
       }
     };
     loadInitial();
@@ -219,6 +215,10 @@ const GeneralLabInventory = () => {
       }
     };
     setIsLoading(true);
+    if (!searchTerm) {
+      loadEquipment();
+      return () => { isMounted = false; };
+    }
     const timer = setTimeout(loadEquipment, 250);
     return () => { isMounted = false; clearTimeout(timer); };
   }, [categoryFilter, locationFilter, statusFilter, searchTerm, limit, skip, refreshTick, demoItems]);
