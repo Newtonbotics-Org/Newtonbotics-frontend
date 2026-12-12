@@ -237,6 +237,10 @@ export const inventoryService = {
     }
   },
 
+  async listMyCheckouts(params = {}) {
+    return this.getMyCheckouts(params);
+  },
+
   // GET /api/inventory/equipment/:id/checkouts (auth: team_member+)
   async getEquipmentCheckouts(id, { status, limit = 20, skip = 0 } = {}) {
     try {

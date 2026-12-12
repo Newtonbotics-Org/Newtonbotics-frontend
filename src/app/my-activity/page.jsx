@@ -145,6 +145,8 @@ export default function MyActivityPage() {
             </div>
           </header>
 
+          <MemberActivityTabs projectRequests={projectRequests} />
+
           {loading && <ActivityDashboardSkeleton />}
           {error && (
             <div role="alert" className="rounded-md border border-[#F3C4C4] bg-[#FBE4E4] px-4 py-3 text-sm text-[#991B1B]">
@@ -180,8 +182,6 @@ export default function MyActivityPage() {
                   note={`${dashboard?.communications?.sentCount || 0} sent${unread ? ` · ${unread} unread` : ""}`}
                 />
               </div>
-
-              <MemberActivityTabs projectRequests={projectRequests} />
 
               <div className="flex flex-wrap items-start gap-6">
                 <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-6">

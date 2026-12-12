@@ -22,6 +22,17 @@ test('Member My Activity tabs include Checkouts, Projects, Reimbursements, and m
   assert.ok(tabsSrc.includes('Request extension'));
   assert.ok(tabsSrc.includes('Report damage/loss'));
   assert.ok(!tabsSrc.includes('Mark returned'), 'Members must not have a Mark returned button');
+  assert.ok(tabsSrc.includes('data?.items'), 'loadCheckouts must read data.items returned by /api/inventory/checkouts/my');
+});
+
+test('inventoryService exports listMyCheckouts and getMyCheckouts, and MyActivity mounts tabs in parallel', () => {
+  const invSrc = readFileSync(resolve(process.cwd(), 'src/lib/inventory.js'), 'utf8');
+  assert.match(invSrc, /async\s+getMyCheckouts\s*\(/);
+  assert.match(invSrc, /async\s+listMyCheckouts\s*\(/);
+  const myActSrc = readFileSync(resolve(process.cwd(), 'src/app/my-activity/page.jsx'), 'utf8');
+  const tabsPos = myActSrc.indexOf('<MemberActivityTabs');
+  const dashGatePos = myActSrc.indexOf('{!loading && !error && dashboard &&');
+  assert.ok(tabsPos > 0 && dashGatePos > 0 && tabsPos < dashGatePos, 'MemberActivityTabs should mount without waiting on dashboard');
 });
 
 test('Pitch a project page includes Lab inventory BoM selector with Needs procurement flag', () => {

@@ -74,7 +74,12 @@ export default function MemberActivityTabs({ projectRequests = [] }) {
       setCheckoutsLoading(true);
       setCheckoutsError("");
       const data = await inventoryService.listMyCheckouts({ limit: 50 });
-      setCheckouts(Array.isArray(data?.checkouts) ? data.checkouts : []);
+      const list = Array.isArray(data?.items)
+        ? data.items
+        : Array.isArray(data?.checkouts)
+          ? data.checkouts
+          : [];
+      setCheckouts(list);
     } catch (err) {
       setCheckoutsError(err.message || "Failed to load checkouts");
     } finally {
