@@ -9,6 +9,7 @@ import clubData from "../AllDatas/data.json";
 import { sortLeadershipTeam } from "@/lib/publicTeam";
 import { partitionTeamRoster } from "@/lib/teamRoster.mjs";
 import { formatRoleLabel, formatSubroleList } from "@/lib/roleLabels.mjs";
+import { getSafeExternalUrl } from "@/lib/sanitizeHtml.mjs";
 
 const AVATAR_FILLS = [
   "bg-ink text-paper",
@@ -458,9 +459,9 @@ function Avatar({ person, size = "md", onImageClick, tone = "light" }) {
 function SocialLinks({ person, tone = "light" }) {
   const links = person.socialLinks || {};
   const items = [
-    links.linkedin && { href: links.linkedin, label: "LinkedIn", Icon: Linkedin },
-    links.github && { href: links.github, label: "GitHub", Icon: Github },
-    links.portfolio && { href: links.portfolio, label: "Portfolio", Icon: Globe },
+    getSafeExternalUrl(links.linkedin) && { href: getSafeExternalUrl(links.linkedin), label: "LinkedIn", Icon: Linkedin },
+    getSafeExternalUrl(links.github) && { href: getSafeExternalUrl(links.github), label: "GitHub", Icon: Github },
+    getSafeExternalUrl(links.portfolio) && { href: getSafeExternalUrl(links.portfolio), label: "Portfolio", Icon: Globe },
   ].filter(Boolean);
   if (items.length === 0) return null;
   const color =

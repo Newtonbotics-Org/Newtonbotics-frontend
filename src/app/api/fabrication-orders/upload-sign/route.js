@@ -5,6 +5,23 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const FABRICATION_UPLOAD_FOLDER = "newtonbotics/fabrication-orders";
+const FABRICATION_ALLOWED_FORMATS = "png,jpg,jpeg,webp,svg";
+const SIGN_RATE_WINDOW_MS = 15 * 60 * 1000;
+const SIGN_RATE_LIMIT = 20;
+const signAttemptsByIp = new Map();
+
+function isRateLimited(request) {
+  const forwarded = request?.headers?.get?.("x-forwarded-for") || "";
+  const ip = forwarded.split(",")[0].trim() || request?.headers?.get?.("x-real-ip") || "unknown";
+  const now = Date.now();
+  const entry = signAttemptsByIp.get(ip);
+  if (!entry || now - entry.windowStart >= SIGN_RATE_WINDOW_MS) {
+    signAttemptsByIp.set(ip, { windowStart: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > SIGN_RATE_LIMIT;
+}
 
 function resolveCloudinaryCredentials() {
   let cloudName = (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "").trim();
@@ -25,7 +42,14 @@ function resolveCloudinaryCredentials() {
   return { cloudName, apiKey, apiSecret };
 }
 
-export async function POST() {
+export async function POST(request) {
+  if (isRateLimited(request)) {
+    return NextResponse.json(
+      { success: false, message: "Too many upload requests. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   const { cloudName, apiKey, apiSecret } = resolveCloudinaryCredentials();
   if (!cloudName || !apiKey || !apiSecret) {
     return NextResponse.json(
@@ -36,6 +60,7 @@ export async function POST() {
 
   const timestamp = Math.floor(Date.now() / 1000);
   const paramsToSign = {
+    allowed_formats: FABRICATION_ALLOWED_FORMATS,
     folder: FABRICATION_UPLOAD_FOLDER,
     timestamp,
   };
@@ -48,5 +73,6 @@ export async function POST() {
     cloudName,
     apiKey,
     folder: FABRICATION_UPLOAD_FOLDER,
+    allowedFormats: FABRICATION_ALLOWED_FORMATS,
   });
 }

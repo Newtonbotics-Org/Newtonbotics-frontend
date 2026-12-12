@@ -120,6 +120,9 @@ export default function OrdersPage() {
         body.append("timestamp", String(signData.timestamp));
         body.append("signature", signData.signature);
         body.append("folder", signData.folder);
+        if (signData.allowedFormats) {
+          body.append("allowed_formats", signData.allowedFormats);
+        }
 
         const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${signData.cloudName}/image/upload`, {
           method: "POST",

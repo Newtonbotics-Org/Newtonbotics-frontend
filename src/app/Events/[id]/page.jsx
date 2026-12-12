@@ -10,6 +10,7 @@ import BlueprintPlaceholder from "@/components/lab/BlueprintPlaceholder";
 import { API_BASE_URL, apiRequest } from "@/lib/api";
 import { combineDateTime, dateParts, eventTypeChip, formatClock, titleCase } from "@/lib/labUi";
 import NotFoundState from "@/components/lab/NotFoundState";
+import { getSafeExternalUrl } from "@/lib/sanitizeHtml.mjs";
 
 const STATUS = {
   upcoming: { label: "Upcoming", chip: "nb-chip-blue" },
@@ -269,10 +270,11 @@ const EventDetail = () => {
     : [];
 
   const openRegistration = () => {
-    if (event?.registrationFormLink) {
-      window.open(event.registrationFormLink, "_blank", "noopener,noreferrer");
+    const safeUrl = getSafeExternalUrl(event?.registrationFormLink);
+    if (safeUrl) {
+      window.open(safeUrl, "_blank", "noopener,noreferrer");
     } else {
-      console.warn("No registration form link available for this event");
+      console.warn("No valid registration form link available for this event");
     }
   };
 
