@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { forwardFabricationBackend, normalizeTrackingToken } from "../lib/fabricationProxy.mjs";
 import {
@@ -78,6 +78,12 @@ test("frontend navbar, /orders page, and /orders/track page are properly wired",
   assert.ok(ordersPage.indexOf("Browse Models on MakerWorld") > ordersPage.indexOf("Submit an Order"));
   assert.ok(!ordersPage.includes("3D Printing Rate Card"));
   assert.ok(!ordersPage.includes("Laser Engraving Rate Card"));
+  assert.ok(ordersPage.includes("/api/fabrication-orders/colours"));
+  assert.ok(!/const AVAILABLE_COLOURS\s*=/.test(ordersPage));
+  assert.ok(trackPage.includes("selectedColours"));
+  assert.ok(trackPage.includes("estimatedDeliveryDate"));
+  assert.ok(trackPage.includes("deliveryDateHistory"));
+  assert.equal(existsSync(resolve(process.cwd(), "src/app/api/fabrication-orders/colours/route.js")), true);
   assert.ok(!ordersPage.includes("₹1.40 per gram"));
   assert.ok(!ordersPage.includes("₹0.30 per minute"));
   assert.ok(!ordersPage.includes("nearest ₹10"));

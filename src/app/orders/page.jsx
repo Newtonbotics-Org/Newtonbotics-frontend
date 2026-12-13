@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Clock, ExternalLink, ImagePlus, Layers, Minus, Plus, Printer, Shield, Sparkles, Trash2 } from "lucide-react";
 import "./doom.css";
@@ -31,8 +31,6 @@ import {
   validate3DPrintingSizing,
 } from "@/lib/fabricationOrderSizing.mjs";
 
-const AVAILABLE_COLOURS = ["Black", "White", "Red", "Blue", "Green", "Yellow", "Orange", "Grey", "Silver", "Transparent"];
-
 const INITIAL_FORM = {
   customerName: "",
   customerPhone: "",
@@ -43,7 +41,7 @@ const INITIAL_FORM = {
   sizingMode: SIZING_MODES.DEFAULT,
   modelHeightCm: "",
   colourCount: 1,
-  selectedColours: ["Black"],
+  selectedColours: [],
   modelNotes: "",
   additionalInstructions: "",
 };
@@ -58,12 +56,42 @@ export default function OrdersPage() {
   const doomSummary = calculateDoomSpecialTotal(doomForm.quantity);
 
   const [form, setForm] = useState(INITIAL_FORM);
+  const [availableColours, setAvailableColours] = useState([]);
+  const [coloursLoading, setColoursLoading] = useState(true);
   const [engravingImages, setEngravingImages] = useState([]);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [uploadError, setUploadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadColours() {
+      setColoursLoading(true);
+      try {
+        const res = await fetch("/api/fabrication-orders/colours", { cache: "no-store" });
+        const payload = await res.json().catch(() => ({}));
+        if (!active) return;
+        const items = Array.isArray(payload?.data?.items) ? payload.data.items : [];
+        setAvailableColours(items);
+        if (items.length > 0) {
+          setForm((prev) => {
+            if (prev.selectedColours.length > 0) return prev;
+            return { ...prev, selectedColours: [items[0].name], colourCount: 1 };
+          });
+        }
+      } catch {
+        if (active) setAvailableColours([]);
+      } finally {
+        if (active) setColoursLoading(false);
+      }
+    }
+    loadColours();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const engravingSummary = calculateEngravingTotals(engravingImages);
 
@@ -841,23 +869,39 @@ export default function OrdersPage() {
                     <span>Select print colours</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {AVAILABLE_COLOURS.map((colour) => {
-                      const active = form.selectedColours.includes(colour);
-                      return (
-                        <button
-                          key={colour}
-                          type="button"
-                          onClick={() => toggleColour(colour)}
-                          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                            active
-                              ? "border-[#ff6257] bg-[#ff6257]/20 text-white"
-                              : "border-white/20 bg-[#0e1013] text-white/70 hover:border-white/40"
-                          }`}
-                        >
-                          {colour}
-                        </button>
-                      );
-                    })}
+                    {coloursLoading ? (
+                      <span className="text-xs text-white/60">Loading available colours...</span>
+                    ) : availableColours.length === 0 ? (
+                      <span className="text-xs text-amber-300">
+                        No active filament colours are currently configured. Please contact the lab team or describe your colour preference in the notes below.
+                      </span>
+                    ) : (
+                      availableColours.map((colourObj) => {
+                        const colourName = colourObj.name;
+                        const active = form.selectedColours.includes(colourName);
+                        return (
+                          <button
+                            key={colourObj._id || colourName}
+                            type="button"
+                            onClick={() => toggleColour(colourName)}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                              active
+                                ? "border-[#ff6257] bg-[#ff6257]/20 text-white"
+                                : "border-white/20 bg-[#0e1013] text-white/70 hover:border-white/40"
+                            }`}
+                          >
+                            {colourObj.hexCode ? (
+                              <span
+                                className="h-2.5 w-2.5 rounded-full border border-white/30"
+                                style={{ backgroundColor: colourObj.hexCode }}
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                            <span>{colourName}</span>
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
               </>
