@@ -47,8 +47,12 @@ export function getResourcePreviewUrl(resource) {
   return null;
 }
 
+import { getSafeExternalUrl } from "./sanitizeHtml.mjs";
+
 export function getResourceOpenUrl(resource) {
   if (!resource) return "";
-  if (resource.resourceType === "link") return resource.externalUrl;
-  return resource.fileUrl || resource.externalUrl;
+  const raw = resource.resourceType === "link"
+    ? resource.externalUrl
+    : (resource.fileUrl || resource.externalUrl);
+  return getSafeExternalUrl(raw) ? String(raw).trim() : "";
 }
