@@ -123,23 +123,48 @@ function TrackOrderContent() {
             </div>
             <div>
               <dt className="text-white/55">Payment Status</dt>
-              <dd className="mt-0.5 font-semibold capitalize text-white">{order.paymentStatus}</dd>
+              <dd className="mt-0.5 font-semibold capitalize text-white">
+                {order.paymentStatus}
+                {typeof order.paidAmount === "number" && order.paidAmount > 0
+                  ? ` (₹${order.paidAmount} paid${order.refundedAmount ? `, ₹${order.refundedAmount} refunded` : ""})`
+                  : ""}
+              </dd>
             </div>
+            {order.serviceType === "3d_printing" ? (
+              <div>
+                <dt className="text-white/55">Selected Colour(s)</dt>
+                <dd className="mt-0.5 font-semibold text-white">
+                  {order.selectedColours?.length
+                    ? order.selectedColours.join(", ")
+                    : "Default single colour"}
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-white/55">
-                {order.estimatedPrepTime ? "Estimated Preparation Time" : "Expected Delivery Date"}
+                {order.estimatedDeliveryDate || !order.estimatedPrepTime
+                  ? "Expected Delivery Date"
+                  : "Estimated Preparation Time"}
               </dt>
               <dd className="mt-0.5 font-semibold text-white">
-                {order.estimatedPrepTime
-                  ? order.estimatedPrepTime
-                  : order.estimatedDeliveryDate
-                    ? new Date(order.estimatedDeliveryDate).toLocaleDateString("en-IN", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })
+                {order.estimatedDeliveryDate
+                  ? new Date(order.estimatedDeliveryDate).toLocaleDateString("en-IN", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })
+                  : order.estimatedPrepTime
+                    ? order.estimatedPrepTime
                     : "Available after payment confirmation (+7 days)"}
               </dd>
+              {order.deliveryDateHistory?.length ? (
+                <p className="mt-1 text-xs text-white/55">
+                  Updated by staff on{" "}
+                  {new Date(
+                    order.deliveryDateHistory[order.deliveryDateHistory.length - 1].changedAt
+                  ).toLocaleDateString("en-IN")}
+                </p>
+              ) : null}
             </div>
             <div>
               <dt className="text-white/55">Completion Status</dt>
