@@ -252,6 +252,9 @@ const ProjectDetail = () => {
           <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-4">
             <div className="flex flex-wrap gap-2">
               <span className={`nb-chip ${status.chip}`}>{status.label}</span>
+              <span className="nb-chip nb-chip-outline">
+                {project.requestType === "startup" ? "Startup" : "Project"}
+              </span>
               {project.category && <span className="nb-chip nb-chip-outline">{project.category}</span>}
               {project.isFeatured && (
                 <span className="nb-chip nb-chip-outline inline-flex items-center gap-1">

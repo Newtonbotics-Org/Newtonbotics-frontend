@@ -292,6 +292,9 @@ function ProjectCard({ project }) {
       <div className="flex flex-1 flex-col gap-2.5 px-6 pb-6 pt-5">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`nb-chip ${status.chip}`}>{status.label}</span>
+          <span className="nb-chip nb-chip-outline">
+            {project.requestType === "startup" ? "Startup" : "Project"}
+          </span>
           {project.isFeatured && (
             <span className="nb-chip nb-chip-outline inline-flex items-center gap-1">
               <Star size={11} aria-hidden="true" /> Featured
