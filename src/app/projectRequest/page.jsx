@@ -33,6 +33,7 @@ const ProjectRequestPage = () => {
   const [labEquipment, setLabEquipment] = useState([]);
 
   const [formData, setFormData] = useState({
+    requestType: "",
     title: "",
     description: "",
     category: "",
@@ -221,6 +222,7 @@ const ProjectRequestPage = () => {
     
     
     setFormData({
+      requestType: request.requestType || "project",
       title: request.title || "",
       description: request.description || "",
       category: request.category || "",
@@ -308,6 +310,9 @@ const ProjectRequestPage = () => {
       
       if (!isAuthenticated) {
         throw new Error('Authentication required. Please log in.');
+      }
+      if (formData.requestType !== 'project' && formData.requestType !== 'startup') {
+        throw new Error('Please select whether this request is a Project or a Startup.');
       }
 
       const response = await authService.makeAuthenticatedRequest(
@@ -507,6 +512,9 @@ const ProjectRequestPage = () => {
     try {
       if (!isAuthenticated) {
         throw new Error('Authentication required. Please log in.');
+      }
+      if (formData.requestType !== 'project' && formData.requestType !== 'startup') {
+        throw new Error('Please select whether this request is a Project or a Startup.');
       }
 
       // Clean up data - remove empty strings from arrays
@@ -913,8 +921,11 @@ const ProjectRequestPage = () => {
                         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2.5">
                           <h3 className="m-0 font-display text-xl font-semibold tracking-[-0.01em]">{request.title}</h3>
                           <div className="flex flex-wrap gap-2">
+                            <span className="nb-chip nb-chip-outline">
+                              {request.requestType === 'startup' ? 'Startup' : 'Project'}
+                            </span>
                             <span className={`nb-chip ${getStatusColor(request.status)}`}>
-                              {request.status.replace('_', ' ')}
+                              {request.status.replace(/_/g, ' ')}
                             </span>
                             <span className="nb-chip nb-chip-outline">{request.teamSize} team members</span>
                             <span className="nb-chip nb-chip-outline">{request.estimatedDurationMonths} months</span>
@@ -1077,6 +1088,38 @@ const ProjectRequestPage = () => {
                 {/* Basic Information Section */}
                 <section id="pr-sec-basics" className="flex scroll-mt-24 flex-col gap-5">
                   {sectionTitle('01', 'Basic information')}
+
+                  {/* Mandatory Request Type: Project vs Startup */}
+                  <div className="flex flex-col gap-2">
+                    <span className="nb-label">
+                      Request Type <span className="text-[#B91C1C]" aria-hidden="true">*</span>
+                    </span>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Request Type">
+                      {[
+                        { value: 'project', label: 'Project', desc: 'Club robotics, hardware, or research build' },
+                        { value: 'startup', label: 'Startup', desc: 'Venture-oriented product or startup prototype' },
+                      ].map((opt) => {
+                        const selected = formData.requestType === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => setFormData((prev) => ({ ...prev, requestType: opt.value }))}
+                            className={`flex flex-col items-start rounded-lg border p-3.5 text-left transition ${
+                              selected
+                                ? 'border-[#D94E43] bg-[#D94E43]/10 text-ink'
+                                : 'border-line-strong bg-surface text-ink-muted hover:border-ink'
+                            }`}
+                          >
+                            <span className="text-sm font-semibold text-ink">{opt.label}</span>
+                            <span className="mt-0.5 text-xs text-ink-muted">{opt.desc}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   {/* Title */}
                   <div className="flex flex-col gap-2">

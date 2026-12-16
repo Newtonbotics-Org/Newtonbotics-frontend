@@ -410,13 +410,14 @@ export default function MemberActivityTabs({ projectRequests = [] }) {
                   <div>
                     <div className="font-semibold text-ink">{r.title}</div>
                     <div className="text-xs text-ink-muted">
-                      {r.category || "Project"}
+                      {r.requestType === "startup" ? "Startup" : "Project"}
+                      {r.category ? ` · ${r.category}` : ""}
                       {Array.isArray(r.bomItems) && r.bomItems.length > 0
                         ? ` · ${r.bomItems.length} BoM components`
                         : ""}
                     </div>
                   </div>
-                  <span className="nb-chip nb-chip-outline">{titleCase(r.status || "pending")}</span>
+                  <span className="nb-chip nb-chip-outline">{titleCase((r.status || "pending").replace(/_/g, " "))}</span>
                 </div>
               ))}
             </div>
