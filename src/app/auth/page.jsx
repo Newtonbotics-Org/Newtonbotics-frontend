@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import AuthPageShell from "./components/AuthPageShell";
+import TurnstileWidget, { getTurnstileSiteKey } from "../../components/TurnstileWidget";
 import {
   Alert,
   AuthHeading,
@@ -93,6 +94,9 @@ function AuthPageContent() {
 
   const [signupStep, setSignupStep] = useState(1);
   const [formData, setFormData] = useState(EMPTY_FORM);
+  const [honeypot, setHoneypot] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -192,6 +196,14 @@ function AuthPageContent() {
 
   const handleSignup = async () => {
     if (!validateSignupStep1() || !validateSignupStep2()) return;
+    if (honeypot) {
+      setError("Invalid submission detected.");
+      return;
+    }
+    if (getTurnstileSiteKey() && !turnstileToken) {
+      setError("Please complete the human verification challenge.");
+      return;
+    }
     setIsSubmitting(true);
     setError("");
     try {
@@ -206,6 +218,8 @@ function AuthPageContent() {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         role: formData.role,
+        honeypot,
+        turnstileToken,
         ...(formData.role === "student" && {
           studentId: formData.studentId.trim(),
           department: formData.department,
@@ -237,6 +251,8 @@ function AuthPageContent() {
       setError(err.message || "Registration failed");
     } finally {
       setIsSubmitting(false);
+      setTurnstileResetSignal((n) => n + 1);
+      setTurnstileToken("");
     }
   };
 
@@ -263,6 +279,8 @@ function AuthPageContent() {
       setError(err.message || "Login failed");
     } finally {
       setIsSubmitting(false);
+      setTurnstileResetSignal((n) => n + 1);
+      setTurnstileToken("");
     }
   };
 
@@ -325,6 +343,24 @@ function AuthPageContent() {
                 </Link>
               }
             />
+            <input
+              type="text"
+              name="honeypot"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              className="hidden"
+              autoComplete="off"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+            {signupStep === 2 && (
+              <TurnstileWidget
+                onToken={setTurnstileToken}
+                resetSignal={turnstileResetSignal}
+                theme="light"
+              />
+            )}
+
             <Alert>{error}</Alert>
             <Alert tone="success">{message}</Alert>
             <SubmitButton loading={isSubmitting} loadingText="Signing in…">
@@ -490,6 +526,24 @@ function AuthPageContent() {
                   </p>
                 )}
               </>
+            )}
+
+            <input
+              type="text"
+              name="honeypot"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              className="hidden"
+              autoComplete="off"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+            {signupStep === 2 && (
+              <TurnstileWidget
+                onToken={setTurnstileToken}
+                resetSignal={turnstileResetSignal}
+                theme="light"
+              />
             )}
 
             <Alert>{error}</Alert>

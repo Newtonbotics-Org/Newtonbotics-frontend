@@ -109,8 +109,8 @@ class AuthService {
     return this.accessToken;
   }
 
-  async requestResetOtp(email) {
-    return this.requestAuth("forgot-password-otp", { email });
+  async requestResetOtp(email, extra = {}) {
+    return this.requestAuth("forgot-password-otp", { email, ...extra });
   }
 
   async verifyResetOtp(payload) {

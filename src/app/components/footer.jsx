@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Instagram, Linkedin } from "lucide-react";
 import clubData from "../AllDatas/data.json";
 import { subscribeToNewsletter } from "@/lib/newsletter";
+import TurnstileWidget, { getTurnstileSiteKey } from "@/components/TurnstileWidget";
 
 const instagramHandle = clubData?.contactInfo?.socialMedia?.instagram?.replace("@", "") || "newtonbotics_";
 const linkedinHandle = clubData?.contactInfo?.socialMedia?.linkedin || "newtonbotics";
@@ -26,17 +27,31 @@ const LAB_LINKS = [
 
 function NewsletterForm() {
   const [email, setEmail] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [status, setStatus] = useState({ state: "idle", message: "" });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (honeypot) {
+      setStatus({ state: "error", message: "Invalid submission detected." });
+      return;
+    }
+    if (getTurnstileSiteKey() && !turnstileToken) {
+      setStatus({ state: "error", message: "Please complete the human verification challenge." });
+      return;
+    }
     setStatus({ state: "loading", message: "" });
     try {
-      await subscribeToNewsletter({ email: email.trim() });
+      await subscribeToNewsletter({ email: email.trim(), honeypot, turnstileToken });
       setEmail("");
+      setTurnstileToken("");
       setStatus({ state: "success", message: "You're subscribed. Watch your inbox." });
     } catch (error) {
       setStatus({ state: "error", message: error.message || "Could not subscribe. Try again." });
+    } finally {
+      setTurnstileResetSignal((n) => n + 1);
     }
   };
 
@@ -56,6 +71,16 @@ function NewsletterForm() {
           autoComplete="email"
           className="h-11 min-w-0 flex-[1_1_200px] rounded-xl border border-white/15 bg-white/5 px-3.5 text-sm text-night-text placeholder:text-night-muted/70 focus:border-signal/70 focus:outline-none focus:ring-[3px] focus:ring-signal/25"
         />
+        <input
+          type="text"
+          name="honeypot"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          className="hidden"
+          autoComplete="off"
+          tabIndex={-1}
+          aria-hidden="true"
+        />
         <button
           type="submit"
           disabled={status.state === "loading"}
@@ -64,6 +89,12 @@ function NewsletterForm() {
           {status.state === "loading" ? "Subscribing…" : "Subscribe"}
         </button>
       </div>
+      <TurnstileWidget
+        onToken={setTurnstileToken}
+        resetSignal={turnstileResetSignal}
+        theme="dark"
+        size="compact"
+      />
       <p
         role="status"
         className={`min-h-[1.25rem] text-[13px] ${

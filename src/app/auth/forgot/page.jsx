@@ -6,10 +6,14 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import AuthPageShell from "../components/AuthPageShell";
+import TurnstileWidget, { getTurnstileSiteKey } from "../../../components/TurnstileWidget";
 import { Alert, AuthHeading, SubmitButton, TextField } from "../components/AuthFields";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,10 +31,18 @@ export default function ForgotPasswordPage() {
       setError("Please enter a valid email address");
       return;
     }
+    if (honeypot) {
+      setError("Invalid submission detected.");
+      return;
+    }
+    if (getTurnstileSiteKey() && !turnstileToken) {
+      setError("Please complete the human verification challenge.");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const result = await requestResetOtp(email.trim());
+      const result = await requestResetOtp(email.trim(), { honeypot, turnstileToken });
       if (result.success) {
         setIsSubmitted(true);
         const maybeToken = result?.data?.otpToken;
@@ -43,6 +55,8 @@ export default function ForgotPasswordPage() {
       setError(err.message || "Failed to send OTP");
     } finally {
       setIsSubmitting(false);
+      setTurnstileResetSignal((n) => n + 1);
+      setTurnstileToken("");
     }
   };
 
@@ -99,6 +113,21 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+            />
+            <input
+              type="text"
+              name="honeypot"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              className="hidden"
+              autoComplete="off"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              resetSignal={turnstileResetSignal}
+              theme="light"
             />
             <Alert>{error}</Alert>
             <SubmitButton loading={isSubmitting} loadingText="Sending code…" disabled={isSubmitting || cooldown > 0}>

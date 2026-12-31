@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Clock, ExternalLink, ImagePlus, Layers, Minus, Plus, Printer, Shield, Sparkles, Trash2 } from "lucide-react";
+import TurnstileWidget, { getTurnstileSiteKey } from "@/components/TurnstileWidget";
 import "./doom.css";
 import {
   DOOM_SPECIAL_PRODUCT,
@@ -53,6 +54,9 @@ export default function OrdersPage() {
   const [doomSubmitting, setDoomSubmitting] = useState(false);
   const [doomError, setDoomError] = useState("");
   const [doomConfirmation, setDoomConfirmation] = useState(null);
+  const [doomHoneypot, setDoomHoneypot] = useState("");
+  const [doomTurnstileToken, setDoomTurnstileToken] = useState("");
+  const [doomTurnstileReset, setDoomTurnstileReset] = useState(0);
   const doomSummary = calculateDoomSpecialTotal(doomForm.quantity);
 
   const [form, setForm] = useState(INITIAL_FORM);
@@ -64,6 +68,9 @@ export default function OrdersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState(null);
+  const [orderHoneypot, setOrderHoneypot] = useState("");
+  const [orderTurnstileToken, setOrderTurnstileToken] = useState("");
+  const [orderTurnstileReset, setOrderTurnstileReset] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -204,6 +211,14 @@ export default function OrdersPage() {
       setDoomError(validationError);
       return;
     }
+    if (doomHoneypot) {
+      setDoomError("Invalid submission detected.");
+      return;
+    }
+    if (getTurnstileSiteKey() && !doomTurnstileToken) {
+      setDoomError("Please complete the human verification challenge.");
+      return;
+    }
 
     const normalizedPhone = validateAndNormalizeIndianMobile(doomForm.customerPhone).value;
     const normalizedEmail = validateAndNormalizeEmail(doomForm.customerEmail).value;
@@ -219,6 +234,8 @@ export default function OrdersPage() {
           customerEmail: normalizedEmail,
           quantity: doomSummary.quantity,
           serviceType: DOOM_SPECIAL_PRODUCT.serviceType,
+          honeypot: doomHoneypot,
+          turnstileToken: doomTurnstileToken,
         }),
       });
       const raw = await response.text();
@@ -240,6 +257,8 @@ export default function OrdersPage() {
       setDoomError(err instanceof Error ? err.message : "Could not submit order right now.");
     } finally {
       setDoomSubmitting(false);
+      setDoomTurnstileReset((n) => n + 1);
+      setDoomTurnstileToken("");
     }
   };
 
@@ -274,6 +293,14 @@ export default function OrdersPage() {
       setError("Please upload at least one image for laser engraving.");
       return;
     }
+    if (orderHoneypot) {
+      setError("Invalid submission detected.");
+      return;
+    }
+    if (getTurnstileSiteKey() && !orderTurnstileToken) {
+      setError("Please complete the human verification challenge.");
+      return;
+    }
 
     setSubmitting(true);
 
@@ -299,7 +326,11 @@ export default function OrdersPage() {
       const response = await fetch("/api/fabrication-orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          honeypot: orderHoneypot,
+          turnstileToken: orderTurnstileToken,
+        }),
       });
 
       const raw = await response.text();
@@ -325,6 +356,8 @@ export default function OrdersPage() {
       setError(err instanceof Error ? err.message : "Could not submit order right now. Please try again.");
     } finally {
       setSubmitting(false);
+      setOrderTurnstileReset((n) => n + 1);
+      setOrderTurnstileToken("");
     }
   };
 
@@ -584,7 +617,22 @@ export default function OrdersPage() {
                 </div>
               </div>
 
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2 space-y-3">
+                <input
+                  type="text"
+                  name="honeypot"
+                  value={doomHoneypot}
+                  onChange={(e) => setDoomHoneypot(e.target.value)}
+                  className="hidden"
+                  autoComplete="off"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+                <TurnstileWidget
+                  onToken={setDoomTurnstileToken}
+                  resetSignal={doomTurnstileReset}
+                  theme="dark"
+                />
                 <button
                   type="submit"
                   disabled={doomSubmitting}
@@ -1028,7 +1076,22 @@ export default function OrdersPage() {
               />
             </label>
 
-            <div className="md:col-span-2">
+            <div className="md:col-span-2 space-y-3">
+              <input
+                type="text"
+                name="honeypot"
+                value={orderHoneypot}
+                onChange={(e) => setOrderHoneypot(e.target.value)}
+                className="hidden"
+                autoComplete="off"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+              <TurnstileWidget
+                onToken={setOrderTurnstileToken}
+                resetSignal={orderTurnstileReset}
+                theme="dark"
+              />
               <button
                 type="submit"
                 disabled={submitting || uploadingCount > 0}

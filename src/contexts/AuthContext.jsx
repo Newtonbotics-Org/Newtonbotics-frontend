@@ -195,11 +195,11 @@ export const AuthProvider = ({ children }) => {
 
   // ---------------------- OTP-BASED RESET FLOW ----------------------
   // Request OTP to email
-  const requestResetOtp = useCallback(async (email) => {
+  const requestResetOtp = useCallback(async (email, extra = {}) => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await authService.requestResetOtp(email);
+      const response = await authService.requestResetOtp(email, extra);
       // returns possibly data.data.otpToken in no-Redis mode
       return { success: true, data: response?.data };
     } catch (error) {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { submitContactForm } from '../lib/contact';
+import { getTurnstileSiteKey } from '../components/TurnstileWidget';
 
 export const useContactForm = () => {
   const [formData, setFormData] = useState({
@@ -16,6 +17,8 @@ export const useContactForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -80,6 +83,9 @@ export const useContactForm = () => {
     if (formData.honeypot) {
       newErrors.general = "Bot detected. Please try again.";
     }
+    if (getTurnstileSiteKey() && !turnstileToken) {
+      newErrors.turnstile = "Please complete the human verification challenge.";
+    }
 
     return newErrors;
   };
@@ -102,7 +108,7 @@ export const useContactForm = () => {
     // Submit form via API
     setIsSubmitting(true);
     try {
-      const response = await submitContactForm(formData);
+      const response = await submitContactForm({ ...formData, turnstileToken });
       setSubmitted(true);
       
       // Reset form
@@ -115,6 +121,7 @@ export const useContactForm = () => {
         phone: "",
         honeypot: "",
       });
+      setTurnstileToken("");
       
       return true;
     } catch (error) {
@@ -123,6 +130,7 @@ export const useContactForm = () => {
       return false;
     } finally {
       setIsSubmitting(false);
+      setTurnstileResetSignal((n) => n + 1);
     }
   };
 
@@ -147,6 +155,9 @@ export const useContactForm = () => {
     isSubmitting,
     submitted,
     submitError,
+    turnstileToken,
+    turnstileResetSignal,
+    setTurnstileToken,
     handleInputChange,
     handleSubmit,
     resetForm,
