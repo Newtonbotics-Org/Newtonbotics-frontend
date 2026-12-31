@@ -42,9 +42,18 @@ function isSameOriginRequest(request) {
   const origin = request.headers.get("origin");
   if (!origin) return true;
 
-  const requestHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const hostHeader = request.headers.get("host")?.trim();
+  let urlHost = "";
   try {
-    return Boolean(requestHost) && new URL(origin).host === requestHost;
+    urlHost = request.url ? new URL(request.url).host : "";
+  } catch {
+    urlHost = "";
+  }
+
+  try {
+    const originHost = new URL(origin).host;
+    return Boolean(originHost) && [forwardedHost, hostHeader, urlHost].filter(Boolean).includes(originHost);
   } catch {
     return false;
   }
