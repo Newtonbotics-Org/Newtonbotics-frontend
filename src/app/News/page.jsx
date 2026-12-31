@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Instagram, Mail, Search, Star, X } from "lucide-react";
 import newsService from "../../lib/news";
 import { subscribeToNewsletter } from "../../lib/newsletter";
+import TurnstileWidget, { getTurnstileSiteKey } from "../../components/TurnstileWidget";
 import clubData from "../AllDatas/data.json";
 import RemoteImage from "@/components/RemoteImage";
 import BlueprintPlaceholder from "@/components/lab/BlueprintPlaceholder";
@@ -41,6 +42,9 @@ const NewsPage = () => {
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterFirstName, setNewsletterFirstName] = useState("");
   const [newsletterLastName, setNewsletterLastName] = useState("");
+  const [newsletterHoneypot, setNewsletterHoneypot] = useState("");
+  const [newsletterTurnstileToken, setNewsletterTurnstileToken] = useState("");
+  const [newsletterTurnstileReset, setNewsletterTurnstileReset] = useState(0);
   const [isNewsletterSubmitting, setIsNewsletterSubmitting] = useState(false);
   const [newsletterMessage, setNewsletterMessage] = useState("");
   const [newsletterMessageType, setNewsletterMessageType] = useState(""); // "success" or "error"
@@ -164,6 +168,16 @@ const NewsPage = () => {
 
   const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
+    if (newsletterHoneypot) {
+      setNewsletterMessage("Invalid submission detected.");
+      setNewsletterMessageType("error");
+      return;
+    }
+    if (getTurnstileSiteKey() && !newsletterTurnstileToken) {
+      setNewsletterMessage("Please complete the human verification challenge.");
+      setNewsletterMessageType("error");
+      return;
+    }
 
     setIsNewsletterSubmitting(true);
     setNewsletterMessage("");
@@ -173,10 +187,13 @@ const NewsPage = () => {
         email: newsletterEmail.trim(),
         ...(newsletterFirstName.trim() && { firstName: newsletterFirstName.trim() }),
         ...(newsletterLastName.trim() && { lastName: newsletterLastName.trim() }),
+        honeypot: newsletterHoneypot,
+        turnstileToken: newsletterTurnstileToken,
       };
 
       await subscribeToNewsletter(subscriptionData);
       setNewsletterStep(3);
+      setNewsletterTurnstileToken("");
       setNewsletterMessage("Successfully subscribed to our newsletter!");
       setNewsletterMessageType("success");
 
@@ -185,6 +202,7 @@ const NewsPage = () => {
         setNewsletterEmail("");
         setNewsletterFirstName("");
         setNewsletterLastName("");
+        setNewsletterHoneypot("");
         setNewsletterStep(1);
         setNewsletterMessage("");
       }, 3000);
@@ -193,6 +211,7 @@ const NewsPage = () => {
       setNewsletterMessageType("error");
     } finally {
       setIsNewsletterSubmitting(false);
+      setNewsletterTurnstileReset((n) => n + 1);
     }
   };
 
@@ -427,6 +446,21 @@ const NewsPage = () => {
                 <p className="m-0 text-sm text-ink-muted">
                   Subscribing <span className="font-semibold text-ink">{newsletterEmail}</span>. Add your name (optional).
                 </p>
+                <input
+                  type="text"
+                  name="honeypot"
+                  value={newsletterHoneypot}
+                  onChange={(e) => setNewsletterHoneypot(e.target.value)}
+                  className="hidden"
+                  autoComplete="off"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+                <TurnstileWidget
+                  onToken={setNewsletterTurnstileToken}
+                  resetSignal={newsletterTurnstileReset}
+                  theme="light"
+                />
                 <div className="flex flex-wrap gap-2">
                   <label htmlFor="news-first-name" className="nb-sr-only">
                     First name (optional)
@@ -453,6 +487,21 @@ const NewsPage = () => {
                     className="nb-input h-12 min-w-0 flex-[1_1_160px] bg-paper"
                   />
                 </div>
+                <input
+                  type="text"
+                  name="honeypot"
+                  value={newsletterHoneypot}
+                  onChange={(e) => setNewsletterHoneypot(e.target.value)}
+                  className="hidden"
+                  autoComplete="off"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+                <TurnstileWidget
+                  onToken={setNewsletterTurnstileToken}
+                  resetSignal={newsletterTurnstileReset}
+                  theme="light"
+                />
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={handleBackToEmail} className="nb-btn nb-btn-secondary">
                     <ArrowLeft size={16} aria-hidden="true" /> Back

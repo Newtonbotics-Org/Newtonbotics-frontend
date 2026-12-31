@@ -5,6 +5,7 @@ import { Mail, AlertCircle, CheckCircle2, Info, ArrowUpRight } from "lucide-reac
 import clubData from "../AllDatas/data.json";
 import { getContactCategories } from "../../lib/contact";
 import { useContactForm } from "../../hooks/useContactForm";
+import TurnstileWidget from "../../components/TurnstileWidget";
 
 const CLUB_EMAIL = "newtonbotics.club@rishihood.edu.in";
 
@@ -44,6 +45,8 @@ export default function ContactPageClient({ coreMembers = [] }) {
     isSubmitting,
     submitted,
     submitError,
+    turnstileResetSignal,
+    setTurnstileToken,
     handleInputChange,
     handleSubmit,
   } = useContactForm();
@@ -311,6 +314,15 @@ export default function ContactPageClient({ coreMembers = [] }) {
           <div className="flex items-start gap-2 rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink-muted">
             <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>This message will be visible to all core team members.</span>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              resetSignal={turnstileResetSignal}
+              theme="light"
+            />
+            <FieldError>{errors.turnstile}</FieldError>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
