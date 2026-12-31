@@ -286,7 +286,7 @@ const Navbar = () => {
                     </span>
                     <span className="flex flex-col gap-0.5">
                       <span className="text-sm font-semibold">Create an account</span>
-                      <span className="text-[13px] text-night-muted">New here? Join with your university email.</span>
+                      <span className="text-[13px] text-night-muted">New here? Create your member account.</span>
                     </span>
                   </Link>
                   <Link

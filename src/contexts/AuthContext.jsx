@@ -74,8 +74,12 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: 'Invalid email or password', code: 401 };
       }
       if (error?.status === 403) {
-        setError('Your account is deactivated. Contact admin.');
-        return { success: false, error: 'Your account is deactivated. Contact admin.', code: 403 };
+        const msg = error?.message || '';
+        const displayError = /deactivat/i.test(msg)
+          ? 'Your account is deactivated. Contact admin.'
+          : (msg || 'Access denied. Please try again.');
+        setError(displayError);
+        return { success: false, error: displayError, code: 403 };
       }
       if (error?.status === 429) {
         setError('Too many attempts. Please try again later.');

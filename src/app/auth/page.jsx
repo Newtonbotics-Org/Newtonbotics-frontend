@@ -302,14 +302,14 @@ function AuthPageContent() {
 
       {tab === "signin" ? (
         <>
-          <AuthHeading title="Welcome back">Sign in with your university email.</AuthHeading>
+          <AuthHeading title="Welcome back">Sign in with your registered email address.</AuthHeading>
           <form onSubmit={handleSignin} className="flex flex-col gap-5" noValidate>
             <TextField
               id="signin-email"
               label="Email"
               type="email"
               autoComplete="email"
-              placeholder="you@nst.rishihood.edu.in"
+              placeholder="you@example.com"
               value={formData.email}
               onChange={(e) => handleInputChange("email", e.target.value)}
             />
@@ -370,7 +370,7 @@ function AuthPageContent() {
                   type="email"
                   autoComplete="email"
                   placeholder="you@nst.rishihood.edu.in"
-                  hint="Use your university email to get member access."
+                  hint="Use your university or personal email to get member access."
                   value={formData.email}
                   onChange={(e) => handleInputChange("email", e.target.value)}
                 />
