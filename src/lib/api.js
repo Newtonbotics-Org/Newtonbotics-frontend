@@ -1,5 +1,7 @@
 "use strict";
 
+import { buildScopedDedupKey, dedupRequest } from "./requestDedup.js";
+
 /**
  * Shared API transport for the NewtonBotics frontend.
  *
@@ -147,4 +149,16 @@ export async function safeParseJson(response) {
   if (contentType.includes("application/json")) return response.json();
   const status = Number.isInteger(response?.status) ? response.status : "unknown";
   throw new Error(`Unexpected non-JSON response (HTTP ${status}).`);
+}
+
+/**
+ * Deduplicate concurrent GET JSON requests scoped by user identity and path.
+ * Parses JSON once inside the shared promise so concurrent callers never collide on body streams.
+ */
+export function dedupGetJson(path, options = {}, userScope = "public") {
+  const key = buildScopedDedupKey(userScope, path);
+  return dedupRequest(key, async () => {
+    const response = await apiRequest(path, { ...options, method: "GET" });
+    return safeParseJson(response);
+  });
 }
