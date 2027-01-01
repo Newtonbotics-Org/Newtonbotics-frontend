@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Instagram, Linkedin } from "lucide-react";
+import { Instagram, Linkedin } from "@/components/icons/BrandIcons";
 import clubData from "../AllDatas/data.json";
 import { subscribeToNewsletter } from "@/lib/newsletter";
 import TurnstileWidget, { getTurnstileSiteKey } from "@/components/TurnstileWidget";
