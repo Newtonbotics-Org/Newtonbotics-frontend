@@ -15,7 +15,7 @@
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.2",
     "cloudinary": "^2.7.0",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.96.0",
     "next": "^15.5.29",
     "next-cloudinary": "^6.16.0",
     "react": "^18.3.1",
