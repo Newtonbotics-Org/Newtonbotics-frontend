@@ -633,6 +633,9 @@ export default function OrdersPage() {
                   resetSignal={doomTurnstileReset}
                   theme="dark"
                 />
+                <p className="rounded-md border border-emerald-500/25 bg-emerald-950/50 px-3 py-2 text-xs text-[#9ecbb5]">
+                  Note: Unpaid orders are automatically expired and removed 30 days after creation.
+                </p>
                 <button
                   type="submit"
                   disabled={doomSubmitting}
@@ -1092,6 +1095,9 @@ export default function OrdersPage() {
                 resetSignal={orderTurnstileReset}
                 theme="dark"
               />
+              <p className="rounded-md border border-amber-500/25 bg-amber-950/30 px-3 py-2 text-xs text-amber-200/90">
+                Note: Unpaid orders are automatically expired and removed 30 days after creation.
+              </p>
               <button
                 type="submit"
                 disabled={submitting || uploadingCount > 0}
