@@ -52,3 +52,14 @@ test('public forms integrate TurnstileWidget and honeypot fields', () => {
     assert.match(source, /name="honeypot"/, `${file} should include a hidden honeypot input`);
   }
 });
+
+test('contact and newsletter API helpers handle 429 rate limits and signup enforces personal email', () => {
+  const contactLib = readSrc('src/lib/contact.js');
+  const newsletterLib = readSrc('src/lib/newsletter.js');
+  const authPage = readSrc('src/app/auth/page.jsx');
+
+  assert.match(contactLib, /response\.status === 429/);
+  assert.match(newsletterLib, /response\.status === 429/);
+  assert.match(authPage, /rishihood\.edu\.in/);
+  assert.match(authPage, /Personal Email Address/);
+});
