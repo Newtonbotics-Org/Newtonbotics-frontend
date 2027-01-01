@@ -53,14 +53,16 @@ export const subscribeToNewsletter = async (subscriptionData) => {
 
     if (!response.ok) {
       // Handle different error status codes
-      if (response.status === 400) {
-        throw new Error(data.error || 'Validation error occurred');
+      if (response.status === 429) {
+        throw new Error(data.message || data.error || 'Too many subscription attempts. Please try again later.');
+      } else if (response.status === 400) {
+        throw new Error(data.error || data.message || 'Validation error occurred');
       } else if (response.status === 409) {
         throw new Error('Email is already subscribed to the newsletter');
       } else if (response.status === 500) {
         throw new Error('Failed to subscribe to newsletter. Please try again later.');
       } else {
-        throw new Error(data.error || 'An unexpected error occurred');
+        throw new Error(data.error || data.message || 'An unexpected error occurred');
       }
     }
 

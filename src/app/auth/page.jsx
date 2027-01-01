@@ -156,6 +156,11 @@ function AuthPageContent() {
       setError("Please enter a valid email address");
       return false;
     }
+    const emailDomain = formData.email.trim().toLowerCase().split("@")[1] || "";
+    if (emailDomain === "rishihood.edu.in" || emailDomain.endsWith(".rishihood.edu.in")) {
+      setError("Please use your personal email address instead of your Rishihood college email.");
+      return false;
+    }
     if (!isValidPassword) {
       setError("Password must be at least 8 characters with uppercase, lowercase, number, and special character");
       return false;
@@ -402,11 +407,11 @@ function AuthPageContent() {
                 </div>
                 <TextField
                   id="signup-email"
-                  label="Email"
+                  label="Personal Email Address"
                   type="email"
                   autoComplete="email"
-                  placeholder="you@nst.rishihood.edu.in"
-                  hint="Use your university or personal email to get member access."
+                  placeholder="you@gmail.com"
+                  hint="Please use your personal email address. College emails (@rishihood.edu.in) are not supported for new registrations."
                   value={formData.email}
                   onChange={(e) => handleInputChange("email", e.target.value)}
                 />

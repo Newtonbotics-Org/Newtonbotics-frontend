@@ -74,12 +74,15 @@ export const submitContactForm = async (contactData) => {
 
     if (!response.ok) {
       // Handle different error status codes
-      if (response.status === 400) {
-        throw new Error(data.error || 'Validation error occurred');
+      if (response.status === 429) {
+        const retryMinutes = data?.retryAfter ? ` Please wait about ${data.retryAfter} minute${data.retryAfter === 1 ? '' : 's'} before trying again.` : ' Please wait a few minutes and try again.';
+        throw new Error(data.message || data.error || `Too many contact submissions.${retryMinutes}`);
+      } else if (response.status === 400) {
+        throw new Error(data.error || data.message || 'Validation error occurred');
       } else if (response.status === 500) {
         throw new Error('Failed to submit contact message. Please try again later.');
       } else {
-        throw new Error(data.error || 'An unexpected error occurred');
+        throw new Error(data.error || data.message || 'An unexpected error occurred');
       }
     }
 
