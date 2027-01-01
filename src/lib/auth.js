@@ -20,6 +20,23 @@ class AuthService {
     this.user = null;
     this.refreshPromise = null;
     this.restorePromise = null;
+    this.csrfToken = null;
+  }
+
+  async getCsrfToken(forceRefresh = false) {
+    if (typeof window === "undefined") return null;
+    if (this.csrfToken && !forceRefresh) return this.csrfToken;
+    try {
+      const res = await sameOriginRequest("/api/auth/csrf", { method: "GET", cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.csrfToken) {
+        this.csrfToken = String(data.csrfToken);
+        return this.csrfToken;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
   }
 
   async parseJsonResponse(response) {
@@ -60,12 +77,29 @@ class AuthService {
   async requestSession(action, payload = {}) {
     let response;
     try {
+      const csrfToken = await this.getCsrfToken();
+      const headers = { "Content-Type": "application/json" };
+      if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
+
       response = await sameOriginRequest("/api/auth/session", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ action, ...payload }),
         cache: "no-store",
       });
+
+      if (response.status === 403) {
+        const freshCsrf = await this.getCsrfToken(true);
+        if (freshCsrf) {
+          headers["X-CSRF-Token"] = freshCsrf;
+          response = await sameOriginRequest("/api/auth/session", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ action, ...payload }),
+            cache: "no-store",
+          });
+        }
+      }
     } catch (error) {
       if (error?.name === "TypeError" || error?.name === "TimeoutError") {
         throw new Error("Unable to reach the session service. Check your connection and try again.");

@@ -4,13 +4,18 @@ import { createRequire } from 'node:module';
 
 process.env.NEXT_PUBLIC_API_URL = 'https://backend.test/api';
 
+const { createCsrfPair, CSRF_COOKIE } = await import('../lib/csrf.js');
+const csrfPair = createCsrfPair();
+
 const require = createRequire(import.meta.url);
 const nextHeaders = require('next/headers.js');
 let refreshCookie;
 nextHeaders.cookies = async () => ({
-  get: (name) => name === 'nb_refresh_token' && refreshCookie
-    ? { value: refreshCookie }
-    : undefined,
+  get: (name) => {
+    if (name === 'nb_refresh_token' && refreshCookie) return { value: refreshCookie };
+    if (name === CSRF_COOKIE) return { value: csrfPair.cookieValue };
+    return undefined;
+  },
 });
 
 const { POST } = await import('../app/api/auth/session/route.js');
@@ -27,7 +32,10 @@ function backendResponse(body, status = 200, contentType = 'application/json') {
 function request(action, payload = {}) {
   return new Request('http://localhost/api/auth/session', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfPair.token,
+    },
     body: JSON.stringify({ action, ...payload }),
   });
 }
