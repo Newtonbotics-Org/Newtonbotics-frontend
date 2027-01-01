@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server.js";
 import { cookies } from "next/headers.js";
 import { API_BASE_URL } from "../../../../lib/api.js";
+import {
+  CSRF_COOKIE,
+  CSRF_HEADER,
+  isSameOriginBrowserRequest,
+  verifyCsrfToken,
+} from "../../../../lib/csrf.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -116,9 +122,9 @@ async function callBackend(endpoint, body) {
 }
 
 export async function POST(request) {
-  if (!isSameOriginRequest(request)) {
+  if (!isSameOriginRequest(request) || !isSameOriginBrowserRequest(request)) {
     return NextResponse.json(
-      { success: false, message: "Cross-origin session requests are not allowed." },
+      { success: false, code: "ORIGIN_VALIDATION_FAILED", message: "Cross-origin session requests are not allowed." },
       { status: 403 }
     );
   }
@@ -143,6 +149,20 @@ export async function POST(request) {
 
   const cookieStore = await cookies();
   const cookieRefreshToken = cookieStore.get(REFRESH_COOKIE)?.value;
+  const csrfCookie = cookieStore.get(CSRF_COOKIE)?.value;
+  const csrfHeader = request.headers.get(CSRF_HEADER);
+
+  // Enforce signed double-submit CSRF validation whenever an ambient refresh cookie is used
+  // or when a CSRF cookie has been established for the browser session.
+  const requiresCsrf = Boolean(
+    csrfCookie || ((action === "refresh" || action === "logout") && cookieRefreshToken)
+  );
+  if (requiresCsrf && !verifyCsrfToken(csrfCookie, csrfHeader)) {
+    return NextResponse.json(
+      { success: false, code: "CSRF_VALIDATION_FAILED", message: "Invalid or missing CSRF token." },
+      { status: 403 }
+    );
+  }
   const refreshToken =
     action === "migrate" ? body?.refreshToken : cookieRefreshToken;
 

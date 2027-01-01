@@ -18,6 +18,7 @@ const connectSources = [
   "https://api.cloudinary.com",
   "https://res.cloudinary.com",
   "https://upload-widget.cloudinary.com",
+  "https://*.ingest.sentry.io",
 ].filter(Boolean).join(" ");
 
 const contentSecurityPolicyReportOnly = [
@@ -32,7 +33,9 @@ const contentSecurityPolicyReportOnly = [
   `connect-src ${connectSources}`,
   "frame-src 'self' https://www.google.com https://upload-widget.cloudinary.com https://widget.cloudinary.com https://challenges.cloudflare.com",
   "media-src 'self' blob: data: https://res.cloudinary.com",
+  "worker-src 'self' blob:",
   "frame-ancestors 'self'",
+  "report-uri /api/csp-report",
 ].join("; ");
 
 const nextConfig = {
