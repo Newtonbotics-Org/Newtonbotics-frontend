@@ -1065,3 +1065,28 @@ body { background-color: #0E1013; }
   outline: 2px solid #FF5A1F;
   outline-offset: 2px;
 }
+
+button,
+.nb-btn,
+[role="button"] {
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+button:active:not(:disabled),
+.nb-btn:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+button:disabled,
+.nb-btn:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled),
+  .nb-btn:active:not(:disabled),
+  [role="button"]:active:not([aria-disabled="true"]) {
+    transform: none !important;
+  }
+}
