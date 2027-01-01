@@ -7,6 +7,7 @@ import { Pencil, X } from "lucide-react";
 import ProtectedRoute from "../../components/ProtectedRoute";
 import CloudinaryUploader from "../../components/CloudinaryUploader";
 import RemoteImage from "@/components/RemoteImage";
+import { filterVisibleSubroles } from "@/lib/roleLabels.mjs";
 import {
   Alert,
   Field,
@@ -302,7 +303,7 @@ export default function ProfileCompletionPage() {
     typeof user.profileCompletion === "number"
       ? user.profileCompletion
       : Math.round(((COMPLETION_FIELDS.length - missing.length) / COMPLETION_FIELDS.length) * 100);
-  const subroles = Array.isArray(user.subroles) ? user.subroles : [];
+  const subroles = filterVisibleSubroles(user.subroles);
   const roleLabel = titleCase(user.role) || "Member";
   const metaLine = [roleLabel, user.department, user.studentId].filter(Boolean).join(" · ");
   const showAvatarImage = profileData.profileImageUrl && !avatarFailed;
