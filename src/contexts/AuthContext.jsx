@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import authService from '../lib/auth';
+import { clearDedupCache } from '../lib/requestDedup';
 
 const AuthContext = createContext();
 
@@ -88,6 +89,16 @@ export const AuthProvider = ({ children }) => {
       setError(error.message);
       return { success: false, error: error.message };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, [router]);
@@ -127,6 +138,16 @@ export const AuthProvider = ({ children }) => {
       setError(error.message);
       return { success: false, error: error.message };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, [router]);
@@ -147,6 +168,16 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(false);
       router.push('/auth');
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, [router]);
@@ -168,6 +199,16 @@ export const AuthProvider = ({ children }) => {
       setError(error.message);
       return { success: false, error: error.message };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, []);
@@ -189,6 +230,16 @@ export const AuthProvider = ({ children }) => {
       setError(error.message);
       return { success: false, error: error.message };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, []);
@@ -212,6 +263,16 @@ export const AuthProvider = ({ children }) => {
       setError(msg);
       return { success: false, error: msg };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, []);
@@ -240,6 +301,16 @@ export const AuthProvider = ({ children }) => {
       setError(msg);
       return { success: false, error: msg };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, []);
@@ -267,6 +338,16 @@ export const AuthProvider = ({ children }) => {
       setError(msg);
       return { success: false, error: msg };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, []);
@@ -349,6 +430,16 @@ export const AuthProvider = ({ children }) => {
       setError(error.message);
       return { success: false, error: error.message };
     } finally {
+      clearDedupCache();
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('nb_fe_')) sessionStorage.removeItem(key);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setIsLoading(false);
     }
   }, []);

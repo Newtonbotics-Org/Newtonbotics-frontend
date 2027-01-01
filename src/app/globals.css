@@ -1060,3 +1060,8 @@ body { background-color: #0E1013; }
 .nb-dark .border-\[\#EBD9A8\] { border-color: rgba(245, 158, 11, 0.35); }
 .nb-dark .hover\:text-\[\#B91C1C\]:hover { color: #FCA5A5; }
 .nb-dark .hover\:border-\[\#B91C1C\]:hover { border-color: #F87171; }
+
+:focus-visible {
+  outline: 2px solid #FF5A1F;
+  outline-offset: 2px;
+}

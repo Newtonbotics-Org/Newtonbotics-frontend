@@ -3,6 +3,7 @@ import "./globals.css";
 import Navbar from "./components/navbar";
 import Footer from "./components/footer";
 import BreakingNews from "@/components/BreakingNews";
+import GlobalErrorMonitor from "@/components/GlobalErrorMonitor";
 import { AuthProvider } from "../contexts/AuthContext";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import {
@@ -210,8 +211,17 @@ export default function RootLayout({ children }) {
       >
         <ThemeProvider>
           <AuthProvider>
+            <GlobalErrorMonitor />
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-[#FF5A1F] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+            >
+              Skip to main content
+            </a>
             <Navbar />
-            {children}
+            <main id="main-content" tabIndex={-1} className="focus:outline-none">
+              {children}
+            </main>
             <Footer />
             <BreakingNews />
           </AuthProvider>
