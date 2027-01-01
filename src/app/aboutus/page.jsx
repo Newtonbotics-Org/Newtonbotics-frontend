@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Linkedin, MapPin, ArrowUpRight } from "lucide-react";
+import { MapPin, ArrowUpRight } from "lucide-react";
+import { Linkedin } from "@/components/icons/BrandIcons";
 import CropFrame from "@/components/lab/CropFrame";
 import RemoteImage from "@/components/RemoteImage";
 import LabPhotoMosaic from "@/components/lab/LabPhotoMosaic";

@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, X, Mail, Linkedin, Github, Globe, ArrowRight } from "lucide-react";
+import { Search, X, Mail, Globe, ArrowRight } from "lucide-react";
+import { Linkedin, Github } from "@/components/icons/BrandIcons";
 import RemoteImage from "@/components/RemoteImage";
 import clubData from "../AllDatas/data.json";
 import { sortLeadershipTeam } from "@/lib/publicTeam";

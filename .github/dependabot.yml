@@ -4,11 +4,43 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
     groups:
+      react-ecosystem:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      nextjs-framework:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+      cloudflare-workers:
+        patterns:
+          - "@opennextjs/*"
+          - "wrangler"
+      tailwind-toolchain:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
       compatible-updates:
         patterns:
           - "*"
+        exclude-patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+          - "next"
+          - "eslint-config-next"
+          - "@opennextjs/*"
+          - "wrangler"
+          - "tailwindcss"
+          - "@tailwindcss/*"
         update-types:
           - "minor"
           - "patch"

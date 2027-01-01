@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Instagram, Mail, Search, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Mail, Search, Star, X } from "lucide-react";
+import { Instagram } from "@/components/icons/BrandIcons";
 import newsService from "../../lib/news";
 import { subscribeToNewsletter } from "../../lib/newsletter";
 import TurnstileWidget, { getTurnstileSiteKey } from "../../components/TurnstileWidget";
